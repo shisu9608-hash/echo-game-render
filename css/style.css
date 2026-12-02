@@ -1,0 +1,3436 @@
+/* ============================================================
+   回声 · 场景与界面样式
+   深色、暖灯、冷月光。所有物体都是纯 CSS 画的，没有图片资源。
+
+   规则约定：每个选择器只写一条。改某个物件就直接改它那一条，
+   不要再在文件末尾追加「覆盖补丁」——重复规则会互相盖掉，
+   这也是这次清理要解决的问题。
+   ============================================================ */
+
+:root {
+  --ink: #0a1012; --panel: #101a1d; --panel-2: #16232a; --line: rgba(217, 164, 65, 0.22); --brass: #d9a441;
+  --brass-dim: #8a6a26; --moon: #9fc6d8; --paper: #e8e2d6; --muted: #8b8780; --red: #d1614a; --green: #b7d3a8;
+  --purple: #b98fc0;
+}
+* {
+  box-sizing: border-box;
+}
+html, body {
+  margin: 0; height: 100%; background: var(--ink); color: var(--paper);
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; overflow: hidden;
+  user-select: none;
+}
+kbd {
+  display: inline-block; margin-left: 6px; padding: 1px 5px; font-size: 10px; font-family: inherit;
+  color: var(--muted); border: 1px solid rgba(255, 255, 255, 0.14); border-bottom-width: 2px;
+  border-radius: 3px; vertical-align: 1px;
+}
+#app {
+  display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: 54px minmax(0, 1fr);
+  height: 100%;
+}
+#rail {
+  grid-column: 2; grid-row: 2; display: flex; flex-direction: column; min-height: 0;
+  background: linear-gradient(180deg, #0b1316, #080e10);
+  border-left: 1px solid rgba(255, 255, 255, 0.07);
+}
+.rail-section {
+  flex: 0 0 auto; padding: 12px 12px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.rail-title {
+  margin: 0 0 8px 2px; font-size: 10px; letter-spacing: 3px; color: var(--brass-dim);
+}
+.rail-objective {
+  margin: 10px 2px 0; padding-left: 8px; font-size: 10px; line-height: 1.6;
+  color: #8a8274; border-left: 2px solid rgba(217, 164, 65, 0.45);
+}
+
+/* ---------------- HUD ---------------- */
+
+#hud {
+  grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 18px;
+  background: linear-gradient(180deg, #0d1619, #0a1113); border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.hud-left {
+  display: flex; align-items: center; gap: 12px; min-width: 260px;
+}
+.badge {
+  font-family: "Songti SC", "STSong", "SimSun", serif; font-size: 15px; letter-spacing: 2px;
+  padding: 4px 12px; color: var(--brass); border: 1px solid var(--line); border-radius: 2px;
+  background: rgba(217, 164, 65, 0.06);
+}
+.badge.role-A {
+  color: #e0b562;
+}
+.badge.role-B {
+  color: #9fc6d8; border-color: rgba(159, 198, 216, 0.25); background: rgba(159, 198, 216, 0.06);
+}
+.peer {
+  font-size: 12px; color: var(--muted);
+}
+.peer.online {
+  color: var(--green);
+}
+.hud-center {
+  flex: 1; text-align: center; font-size: 13px; color: #b9b2a4; letter-spacing: 1px;
+}
+.hud-right {
+  display: flex; gap: 8px;
+}
+.btn {
+  padding: 7px 12px; font-size: 12px; color: var(--paper); background: #142025;
+  border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 3px; cursor: pointer; transition: 0.15s;
+}
+.btn:hover {
+  background: #1b2c33; border-color: rgba(217, 164, 65, 0.35);
+}
+.btn:disabled {
+  opacity: 0.4; cursor: default;
+}
+.btn-primary {
+  background: rgba(217, 164, 65, 0.14); border-color: rgba(217, 164, 65, 0.45); color: #f0d79a;
+}
+.btn-primary:hover {
+  background: rgba(217, 164, 65, 0.22);
+}
+.btn b {
+  color: var(--brass); font-size: 14px; margin: 0 2px;
+}
+#btn-sound {
+  min-width: 54px; color: #b9b2a4;
+}
+#btn-sound.off {
+  opacity: 0.55;
+}
+#btn-fullscreen {
+  min-width: 58px;
+}
+
+/* 进入场景的转场：黑场 + 大字房名 */
+.room-transition {
+  position: absolute; inset: 0; z-index: 120;
+  display: grid; place-items: center;
+  pointer-events: none; overflow: hidden;
+}
+.room-transition .rt-veil {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(62, 92, 98, 0.30) 0%, rgba(14, 27, 31, 0.62) 46%, rgba(4, 9, 11, 0.92) 100%),
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.018) 0 1px, transparent 1px 72px),
+    #05090b;
+  backdrop-filter: blur(2.5px) saturate(0.75);
+  -webkit-backdrop-filter: blur(2.5px) saturate(0.75);
+  opacity: 0;
+}
+.room-transition .rt-veil::before {
+  content: ""; position: absolute; inset: 3.2%;
+  border: 1px solid rgba(217, 164, 65, 0.13);
+  box-shadow: inset 0 0 120px rgba(0, 0, 0, 0.38);
+}
+.room-transition .rt-veil::after {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 48%, transparent 0 34%, rgba(0, 0, 0, 0.38) 100%);
+}
+.room-transition .rt-card {
+  position: relative; z-index: 1; text-align: center;
+  opacity: 0; transform: translateY(10px);
+  transition: opacity 0.4s ease, transform 0.7s ease;
+}
+.room-transition .rt-kicker {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  margin-bottom: 14px; font-size: 10px; letter-spacing: 4px;
+  color: #8a6a26; text-transform: uppercase;
+}
+.room-transition .rt-kicker::before {
+  content: ""; width: 26px; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(217,164,65,.5));
+}
+.room-transition .rt-kicker::after {
+  content: ""; width: 26px; height: 1px;
+  background: linear-gradient(90deg, rgba(217,164,65,.5), transparent);
+}
+.room-transition .rt-name {
+  font-family: "Songti SC", "STSong", "SimSun", serif;
+  font-size: clamp(30px, 3.8vw, 58px); font-weight: normal;
+  letter-spacing: 0.16em; color: #f2ead8;
+  text-shadow: 0 8px 34px rgba(0, 0, 0, 0.75);
+}
+.room-transition .rt-line {
+  width: 68px; height: 1px; margin: 20px auto 0;
+  background: linear-gradient(90deg, transparent, #d9a441, transparent);
+}
+.room-transition.cover .rt-veil { opacity: 1; }
+.room-transition.show .rt-card { opacity: 1; transform: none; }
+.room-transition.leaving .rt-veil {
+  opacity: 0; transition: opacity 0.95s ease 0.38s;
+}
+.room-transition.leaving .rt-card {
+  opacity: 0; transform: translateY(-16px);
+  transition: opacity 0.38s ease, transform 0.7s ease;
+}
+
+/* 房间外壳（SVG 生成，带轻微视差） */
+
+.room-layer {
+  position: absolute; inset: -2%; z-index: 0; transition: transform 0.4s ease-out; will-change: transform;
+  transform: scale(1.035);
+}
+.room-svg {
+  display: block; width: 100%; height: 100%;
+}
+.obj {
+  position: absolute;
+}
+
+/* ---------------- 立柜 ---------------- */
+
+.cabinet {
+  left: 4%; top: 30%; width: 21%; height: 40%; z-index: 3;
+  transition: transform 1.1s cubic-bezier(0.32, 0.72, 0.24, 1), opacity 0.5s;
+}
+.cabinet.moved {
+  transform: translateX(-57%) rotate(-0.4deg);
+}
+.cab-body {
+  position: absolute; inset: 0; border-radius: 2px;
+  background: linear-gradient(100deg, #3a2418 0%, #5a3a24 38%, #42291a 70%, #2b1a10 100%);
+  box-shadow: 18px 22px 34px rgba(0, 0, 0, 0.62), inset 0 0 0 1px rgba(0, 0, 0, 0.5);
+}
+.cab-top {
+  position: absolute; left: -3%; right: -3%; top: -2.6%; height: 4.2%; border-radius: 2px 2px 0 0;
+  background: linear-gradient(180deg, #6b4529, #4a2e1a); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+.cab-door {
+  position: absolute; top: 7%; bottom: 6%; width: 42%; background: linear-gradient(160deg, #4d311d, #38220f);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 0 22px rgba(0, 0, 0, 0.45);
+}
+.cab-door.left {
+  left: 4%;
+}
+.cab-door.right {
+  right: 4%;
+}
+.cab-knob {
+  position: absolute; top: 47%; width: 4.5%; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f3c877, #8a6220 70%, #4a360f);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+.cab-knob.l {
+  left: 41%;
+}
+.cab-knob.r {
+  right: 41%;
+}
+
+/* 柜脚后的地面：柜子推开后露出来的那一块 */
+
+.floor-patch {
+  left: 13%; top: 70%; width: 12%; height: 8%; z-index: 2; opacity: 0; pointer-events: none;
+  transition: opacity 0.6s 0.35s;
+}
+.floor-patch::before {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 45%, rgba(214, 198, 168, 0.34), rgba(214, 198, 168, 0.07) 58%, transparent 74%);
+}
+.scene.moved .floor-patch {
+  pointer-events: auto; opacity: 1;
+}
+
+/* ---------------- 窗 ---------------- */
+
+.window {
+  left: 70%; top: 10%; width: 23%; height: 34%; z-index: 2;
+}
+.win-frame {
+  position: absolute; inset: 0; background: #0f1a1f;
+  box-shadow: inset 0 0 0 3px #4a3626, inset 0 0 0 5px #2a1c10, 0 0 60px rgba(140, 190, 215, 0.1);
+}
+.win-glass {
+  position: absolute; inset: 6%; background: linear-gradient(180deg, #a9cede 0%, #6f97ac 45%, #35505d 100%);
+  opacity: 0.82; box-shadow: inset 0 0 50px rgba(10, 30, 40, 0.9);
+}
+.win-bar {
+  position: absolute; background: #3d2b1b;
+}
+.win-bar.v {
+  left: 48.6%; top: 6%; bottom: 6%; width: 2.8%;
+}
+.win-bar.h {
+  top: 47%; left: 6%; right: 6%; height: 3.2%;
+}
+.win-curtain {
+  position: absolute; top: 0; bottom: 0; width: 16%;
+  background: linear-gradient(90deg, rgba(74, 30, 30, 0.95), rgba(48, 18, 18, 0.85));
+  box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.7);
+}
+.win-curtain.l {
+  left: 0;
+}
+.win-curtain.r {
+  right: 0;
+}
+.sill {
+  left: -1%; top: 96%; width: 102%; height: 10%; z-index: 5;
+}
+.sill::before {
+  content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, #6b4f33, #432e1b);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 225, 180, 0.18);
+}
+
+/* ---------------- 书桌 ---------------- */
+
+.desk {
+  left: 41%; top: 66%; width: 32%; height: 18%; z-index: 4;
+}
+
+/* 家具落地阴影：纵深一半靠这个 */
+
+.desk::after, .cabinet::after {
+  content: ""; position: absolute; left: -8%; right: -8%; bottom: -6%; height: 30%; z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.22) 45%, transparent 72%);
+  filter: blur(2px);
+}
+.desk-top {
+  position: absolute; left: 0; right: 0; top: 0; height: 24%; border-radius: 2px;
+  background: linear-gradient(180deg, #71482a, #4a2c16);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 225, 180, 0.28);
+}
+.desk-cloth {
+  position: absolute; left: 8%; right: 30%; top: 2%; height: 5%;
+  background: linear-gradient(180deg, rgba(226, 216, 194, 0.9), rgba(180, 168, 144, 0.75));
+  transform: skewX(-8deg); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+.desk-leg {
+  position: absolute; top: 24%; bottom: 0; width: 5.5%; background: linear-gradient(180deg, #3d2513, #211207);
+}
+.desk-leg.l {
+  left: 5%;
+}
+.desk-leg.r {
+  right: 5%;
+}
+.papers {
+  position: absolute; right: 10%; top: 1%; width: 16%; height: 4%;
+  background: linear-gradient(160deg, #efe6d0, #cfc2a4); transform: rotate(-6deg);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+}
+.bottle {
+  left: 50%; top: 61.2%; width: 2.6%; height: 4.8%; z-index: 6;
+}
+
+/* 瓶子很小，把可点区域放大，但不改变画出来的样子 */
+
+.bottle::after {
+  content: ""; position: absolute; inset: -18px;
+}
+.bottle-body {
+  position: absolute; left: 8%; right: 8%; bottom: 0; height: 76%; border-radius: 2px 2px 4px 4px;
+  background: linear-gradient(100deg, rgba(206, 234, 240, 0.9), rgba(122, 172, 184, 0.6) 45%, rgba(58, 96, 106, 0.75));
+  box-shadow: inset -2px -2px 7px rgba(0, 0, 0, 0.45), 0 3px 8px rgba(0, 0, 0, 0.5);
+}
+.bottle-cap {
+  position: absolute; left: 20%; right: 20%; top: 0; height: 26%; border-radius: 2px 2px 0 0;
+  background: linear-gradient(180deg, #d8b061, #7a5a1c); box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.4);
+}
+
+/* ---------------- 挂画 ---------------- */
+
+.painting {
+  left: 30%; top: 17%; width: 12%; height: 14%; z-index: 2;
+}
+.frame {
+  position: absolute; inset: 0; background: linear-gradient(160deg, #6a4a2a, #392512);
+  box-shadow: inset 0 0 0 2px #8a6438, 0 12px 26px rgba(0, 0, 0, 0.55);
+}
+.frame::after {
+  content: ""; position: absolute; inset: 11%;
+  background: linear-gradient(180deg, #2c3f44 0%, #33544a 45%, #16231e 100%); opacity: 0.95;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.6);
+}
+
+/* ---------------- 光 ---------------- */
+
+.lamp-glow {
+  position: absolute; left: 34%; top: 34%; width: 40%; height: 46%; z-index: 8; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 42%, rgba(240, 179, 90, 0.2), rgba(240, 179, 90, 0.05) 45%, transparent 70%);
+  filter: blur(8px);
+}
+.vignette {
+  position: absolute; inset: 0; z-index: 9; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 44%, transparent 38%, rgba(0, 0, 0, 0.58) 100%);
+}
+
+/* ---------------- 可交互 ---------------- */
+
+.hot {
+  cursor: pointer;
+}
+.hot:hover {
+  filter: brightness(1.12);
+}
+.hot:hover .tag {
+  opacity: 1; transform: translateX(-50%) translateY(0);
+}
+.bottle .tag, .sill .tag {
+  bottom: auto; top: calc(100% + 7px);
+}
+.hot.is-live::after {
+  content: ""; position: absolute; inset: -5px; border: 1px solid rgba(217, 164, 65, 0.55);
+  border-radius: 3px; pointer-events: none; animation: pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.12; box-shadow: 0 0 0 0 rgba(217, 164, 65, 0); }
+  50% { opacity: 0.85; box-shadow: 0 0 22px 3px rgba(217, 164, 65, 0.16); }
+}
+
+.hint-glow {
+  position: absolute; inset: 0; z-index: 11; pointer-events: none; opacity: 0; transition: opacity 0.4s;
+  background: radial-gradient(ellipse at 50% 50%, rgba(217, 164, 65, 0.06), transparent 60%);
+}
+.hint-glow.on {
+  opacity: 1;
+}
+
+/* ---------------- 房间内容层 ---------------- */
+
+.props-layer {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+}
+.props-layer .hot {
+  pointer-events: auto;
+}
+#chapter-label {
+  font-size: 12px; letter-spacing: 3px; color: #b9b2a4;
+}
+.scene[data-room="office"] .o-desk .d-leg.l {
+  left: 6%;
+}
+.scene[data-room="office"] .o-desk .d-leg.r {
+  right: 6%;
+}
+.scene[data-room="office"] .m-screen {
+  position: absolute; left: 0; right: 0; top: 0; height: 78%; border-radius: 2px; background: #16262b;
+  box-shadow: inset 0 0 0 2px #0d1416;
+}
+.scene[data-room="office"] .m-screen::after {
+  content: ""; position: absolute; left: 8%; top: 12%; width: 54%; height: 3px; background: #2f5560;
+}
+.scene[data-room="office"] .m-stand {
+  position: absolute; left: 40%; bottom: 0; width: 20%; height: 24%; background: #0f1517;
+}
+.scene[data-room="office"] .o-body .body-svg {
+  display: block; width: 100%; height: 100%; overflow: visible;
+}
+.scene[data-room="office"] .o-body .body-wrap {
+  position: absolute; inset: 0;
+}
+.body-photo {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none;
+}
+.exam-tilt .body-wrap {
+  position: relative; aspect-ratio: 4.06;
+}
+.exam-tilt .body-wrap .body-svg {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+}
+.hot.taken {
+  opacity: 0.45; filter: saturate(0.6);
+}
+.hot.taken .tag {
+  display: none;
+}
+.hot.gone {
+  display: none !important;
+}
+#log-list::-webkit-scrollbar {
+  width: 6px;
+}
+#log-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18); border-radius: 3px;
+}
+#log-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ---------------- 证据板：左右两栏 ---------------- */
+
+#board-cols {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start;
+}
+.pane {
+  border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 4px; padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.015); max-height: 46vh; overflow-y: auto; scrollbar-width: thin;
+}
+.pane.peer {
+  border-color: rgba(155, 176, 200, 0.18);
+}
+.pane-head {
+  display: flex; align-items: center; justify-content: space-between; font-size: 12px; letter-spacing: 1px;
+  color: #e8dcc0; padding-bottom: 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); margin-bottom: 8px;
+}
+.pane-count {
+  font-size: 11px; color: var(--muted); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 10px;
+  padding: 0 7px;
+}
+.pane-sec {
+  margin-bottom: 10px;
+}
+.pane-sec .col-head {
+  margin-bottom: 6px;
+}
+.pane .card {
+  margin-bottom: 6px;
+}
+.panel-judge {
+  width: min(560px, 100%);
+}
+.judge-q {
+  margin: 0 0 6px; font-family: "Songti SC", "STSong", "SimSun", serif; font-size: 18px; color: #f0e4c8;
+  letter-spacing: 1px;
+}
+.judge-clue {
+  margin: 0 0 18px; font-size: 12px; color: var(--muted);
+}
+.judge-opts {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+}
+.judge-opt {
+  padding: 16px 12px; font-size: 14px; letter-spacing: 2px; color: var(--paper); background: #142126;
+  border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 3px; cursor: pointer; transition: 0.15s;
+}
+.judge-opt b {
+  display: block; margin-bottom: 7px; color: #f0d79a; font-size: 15px; font-weight: 500;
+}
+.judge-opt span {
+  display: block; font-size: 12px; line-height: 1.75; letter-spacing: 0; color: #cfc8b8;
+}
+.judge-opt:hover:not(:disabled) {
+  background: #1b2c33; border-color: rgba(217, 164, 65, 0.55);
+}
+.judge-opt:disabled {
+  opacity: 0.45; cursor: default;
+}
+.judge-result {
+  margin-top: 16px; min-height: 3.2em; font-size: 13px; line-height: 1.95; color: #cfc8b8;
+}
+.confront-opts {
+  display: flex; flex-wrap: wrap; gap: 8px;
+}
+.confront-item {
+  padding: 8px 13px; font-size: 12px; color: var(--paper); background: #142126;
+  border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 3px; cursor: pointer; transition: 0.15s;
+}
+.confront-item:hover {
+  background: #1b2c33; border-color: rgba(217, 164, 65, 0.55);
+}
+
+/* ---------------- 验尸面板 ---------------- */
+
+.panel-exam {
+  width: min(980px, 100%);
+}
+.exam-wrap {
+  display: block;
+}
+.exam-body {
+  position: relative; border: 1px solid rgba(217, 164, 65, 0.22); border-radius: 3px;
+  background: radial-gradient(ellipse at 50% 45%, #1b262a, #080d0f 78%);
+  box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.85); perspective: 900px;
+}
+.exam-tilt {
+  position: relative; transform: rotateY(var(--tilt, 0deg)); transition: transform 0.35s ease;
+  transform-style: preserve-3d;
+}
+.exam-tilt .body-svg {
+  display: block; width: 100%; height: auto;
+}
+.exam-views {
+  display: inline-flex; gap: 4px;
+}
+.exam-views button {
+  padding: 3px 10px; font-size: 11px; color: #9a958a; background: #142025;
+  border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 3px; cursor: pointer; transition: 0.15s;
+}
+.exam-views button:hover {
+  color: #e8dcc0; border-color: rgba(217, 164, 65, 0.45);
+}
+.exam-views button.on {
+  color: var(--brass); border-color: rgba(217, 164, 65, 0.7); background: rgba(217, 164, 65, 0.1);
+}
+.exam-region {
+  position: absolute; z-index: 3; display: block; padding: 0; background: transparent;
+  border: 1px dashed rgba(217, 164, 65, 0.32); border-radius: 4px; color: #e8dcc0; font-size: 11px;
+  cursor: pointer; transition: 0.15s;
+}
+.exam-region:hover {
+  background: rgba(217, 164, 65, 0.1); border-color: rgba(217, 164, 65, 0.85);
+}
+.exam-region.done {
+  border-style: solid; border-color: rgba(183, 211, 168, 0.5); background: rgba(183, 211, 168, 0.06);
+}
+.exam-region span {
+  position: absolute; left: -1px; top: -15px; padding: 0; font-size: 10px; letter-spacing: 1px;
+  white-space: nowrap; background: none; color: #e8dcc0;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 8px rgba(0, 0, 0, 0.9); pointer-events: none;
+}
+.exam-region.done span {
+  color: #b7d3a8;
+}
+.exam-text {
+  margin: 12px 0 0; font-size: 13px; line-height: 1.95; color: #cfc8b8; min-height: 3em;
+}
+.scene[data-room="office"] .b-body {
+  position: absolute; inset: 0; border-radius: 3px 3px 6px 6px; background: #343a40;
+  box-shadow: inset 0 0 0 1px #14181b;
+}
+.scene[data-room="office"] .c-body {
+  position: absolute; left: 2%; right: 2%; top: 24%; bottom: 4%;
+  background: #3a4147; border-radius: 4px 9px 9px 4px;
+  transform: rotate(-5deg);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.14), inset -4px 0 0 rgba(0,0,0,.32),
+    3px 4px 0 rgba(0,0,0,.35);
+}
+.scene[data-room="office"] .c-body::before {
+  content: ""; position: absolute; left: 42%; top: -40%; width: 16%; height: 48%;
+  background: #252c31; border-radius: 2px 2px 0 0;
+  box-shadow: inset 0 2px 0 #4a555b;
+}
+.scene[data-room="office"] .c-body::after {
+  content: ""; position: absolute; left: 10%; right: 6%; top: 10%; height: 10%;
+  border-radius: 4px; background: rgba(255,255,255,.12);
+}
+.scene[data-room="office"] .c-lens {
+  position: absolute; right: 7%; top: 23%; width: 22%; aspect-ratio: 1;
+  border-radius: 50%; background: #0a1013;
+  box-shadow: inset 0 0 0 2px #5d6a70, inset 0 0 0 4px #1d2429;
+}
+.scene[data-room="office"] .c-lens::after {
+  content: ""; position: absolute; inset: 30%; border-radius: 50%;
+  background: #27464e; box-shadow: inset 0 0 0 1px rgba(180,220,230,.25);
+}
+.scene[data-room="office"] .c-led {
+  position: absolute; left: 13%; top: 30%; width: 7%; aspect-ratio: 1;
+  border-radius: 50%; background: #e0503c;
+  box-shadow: 0 0 5px rgba(224,80,60,.8);
+}
+
+/* ---------------- 办公区 ---------------- */
+
+.scene[data-room="floor"] .f-door {
+  left: 2%; top: 18%; width: 10%; height: 42%; z-index: 2; background: #2b1e13;
+  box-shadow: inset 0 0 0 2px #4a3626;
+}
+.scene[data-room="floor"] .f-window {
+  left: 74%; top: 13%; width: 22%; height: 25%; z-index: 2;
+}
+.scene[data-room="floor"] .fw-glass {
+  position: absolute; inset: 0; background: #223b46;
+  box-shadow: inset 0 0 0 3px #3d2b1b, inset 0 0 40px rgba(0, 0, 0, 0.6);
+}
+.scene[data-room="floor"] .f-board {
+  left: 14%; top: 16%; width: 22%; height: 26%; z-index: 3;
+}
+.scene[data-room="floor"] .fb-face {
+  position: absolute; inset: 0; background: #cfd6d2; box-shadow: inset 0 0 0 3px #6b7370;
+}
+.scene[data-room="floor"] .fb-face::after {
+  content: ""; position: absolute; left: 8%; right: 8%; top: 18%; height: 3px; background: #8a9390;
+  box-shadow: 0 10px 0 #8a9390, 0 20px 0 #8a9390, 0 30px 0 #8a9390;
+}
+.scene[data-room="floor"] .f-row {
+  left: 30%; top: 62%; width: 40%; height: 18%; z-index: 4;
+}
+.scene[data-room="floor"] .fr-top {
+  position: absolute; left: 0; right: 0; top: 0; height: 24%; background: #5a3a22;
+  box-shadow: inset 0 2px 0 #7a5432;
+}
+.scene[data-room="floor"] .fr-leg {
+  position: absolute; top: 24%; bottom: 0; width: 4%; background: #241608;
+}
+.scene[data-room="floor"] .fr-leg.l {
+  left: 6%;
+}
+.scene[data-room="floor"] .fr-leg.r {
+  right: 6%;
+}
+.scene[data-room="floor"] .f-row::after {
+  content: ""; position: absolute; left: -6%; right: -6%; bottom: -5%; height: 22%; z-index: -1;
+  border-radius: 50%; background: rgba(0, 0, 0, 0.35);
+}
+.scene[data-room="floor"] .f-mon {
+  left: 40%; top: 47%; width: 12%; height: 14%; z-index: 5;
+}
+.scene[data-room="floor"] .fm-screen {
+  position: absolute; inset: 0 0 24% 0; background: #16262b; box-shadow: inset 0 0 0 2px #0d1416;
+}
+.scene[data-room="floor"] .f-coffee {
+  left: 70%; top: 66%; width: 8%; height: 16%; z-index: 4;
+}
+.scene[data-room="floor"] .fc-body {
+  position: absolute; inset: 0; background: #3a2c1e; box-shadow: inset 0 0 0 1px #1e1611;
+}
+.scene[data-room="floor"] .fc-body::after {
+  content: ""; position: absolute; left: 18%; top: 12%; width: 16%; height: 18%; background: #e8e2d6;
+  box-shadow: 34px 0 0 #e8e2d6;
+}
+.scene[data-room="floor"] .f-printer {
+  left: 78%; top: 70%; width: 8%; height: 12%; z-index: 4;
+}
+.scene[data-room="floor"] .fp-body {
+  position: absolute; inset: 0; background: #333a40; box-shadow: inset 0 0 0 1px #14181b;
+}
+.scene[data-room="floor"] .f-cctv {
+  left: 42%; top: 18%; width: 12%; height: 12%; z-index: 4;
+}
+.scene[data-room="floor"] .fv-body {
+  position: absolute; inset: 0 0 26% 0; background: #10231f; box-shadow: inset 0 0 0 2px #0a1512;
+}
+.scene[data-room="floor"] .fv-body::after {
+  content: ""; position: absolute; inset: 24% 30%; background: #3f6b64;
+}
+
+/* ---------------- 法医室 ---------------- */
+
+.scene[data-room="morgue"] .m-door {
+  left: 3%; top: 20%; width: 10%; height: 40%; z-index: 2; background: #2f3a3f;
+  box-shadow: inset 0 0 0 2px #556468;
+}
+.scene[data-room="morgue"] .m-body {
+  left: 32%; top: 46%; width: 40%; height: 15%; z-index: 4;
+}
+.scene[data-room="morgue"] .m-body .body-wrap {
+  position: absolute; inset: 0;
+}
+.scene[data-room="morgue"] .m-body .body-svg {
+  width: 100%; height: 100%; display: block;
+}
+.scene[data-room="morgue"] .m-lamp {
+  left: 46%; top: 6%; width: 16%; height: 30%; z-index: 2;
+}
+.scene[data-room="morgue"] .ml-arm {
+  position: absolute; left: 48%; top: 0; width: 4%; height: 60%; background: #3b4448;
+}
+.scene[data-room="morgue"] .ml-head {
+  position: absolute; left: 22%; top: 58%; width: 56%; height: 20%; background: #6d7a80;
+  border-radius: 40% 40% 10% 10%;
+}
+.scene[data-room="morgue"] .ml-head::after {
+  content: ""; position: absolute; left: 14%; right: 14%; bottom: -10%; height: 40%;
+  background: rgba(226, 238, 240, 0.18);
+}
+.scene[data-room="morgue"] .m-notes {
+  left: 76%; top: 40%; width: 12%; height: 20%; z-index: 3;
+}
+.scene[data-room="morgue"] .m-bag {
+  left: 75%; top: 68%; width: 8%; height: 12%; z-index: 4;
+}
+.scene[data-room="morgue"] .m-gate {
+  left: 84%; top: 66%; width: 8%; height: 14%; z-index: 4;
+}
+
+/* ---------------- 监控室 ---------------- */
+
+.scene[data-room="cctv"] .c-door {
+  left: 3%; top: 20%; width: 9%; height: 40%; background: #2b1e13; box-shadow: inset 0 0 0 2px #4a3626;
+  z-index: 2;
+}
+.scene[data-room="cctv"] .cb-body {
+  position: absolute; inset: 0; background: #d6d2c4; box-shadow: inset 0 0 0 1px #6b6455;
+  transform: skewX(-8deg);
+}
+
+/* ---------------- 档案室 / 音频实验室 ----------------
+   左：档案区（柜、桌、卷宗、纸箱）
+   右：音频区（控制台、设备架、硬盘）
+   中间：玻璃隔断。两个角色各占一半。
+   -------------------------------------------------- */
+
+.scene[data-room="archive"] .a-door {
+  left: 3%; width: 8%; z-index: 2;
+}
+.scene[data-room="archive"] .a-door2 {
+  left: 88%; width: 8%; z-index: 2;
+}
+.scene[data-room="archive"] .a-divider {
+  left: 49.4%; top: 8%; width: 2.2%; height: 54%; z-index: 5;
+  background: linear-gradient(180deg, rgba(150,200,210,.08) 0 62%, rgba(150,200,210,.20) 62% 100%);
+  border-left: 2px solid #3d4a4f; border-right: 2px solid #3d4a4f;
+  box-shadow: inset 0 0 0 1px rgba(150, 200, 210, 0.14), 6px 0 0 rgba(0, 0, 0, 0.18);
+}
+.scene[data-room="archive"] .a-divider::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 52%; height: 2%;
+  background: #5d6a70; box-shadow: 0 1px 0 rgba(255,255,255,.12);
+}
+.scene[data-room="archive"] .a-divider::after {
+  content: ""; position: absolute; left: -10%; right: -10%; bottom: 0; height: 3%;
+  background: #2b3338; box-shadow: 0 3px 0 rgba(0,0,0,.35);
+}
+.scene[data-room="archive"] .a-cab {
+  left: 12%; top: 28%; width: 17%; height: 34%; z-index: 3;
+}
+.scene[data-room="archive"] .ac-body {
+  position: absolute; inset: 0; background: #3f4a50;
+  box-shadow: inset 0 0 0 2px #222a2e, 4px 6px 0 rgba(0,0,0,.35);
+}
+.scene[data-room="archive"] .ac-body::before {
+  content: ""; position: absolute; left: 5%; right: 5%; top: 5%; bottom: 5%;
+  background: repeating-linear-gradient(180deg, transparent 0 24%, #222a2e 24% 25%);
+}
+.scene[data-room="archive"] .ac-body::after {
+  content: ""; position: absolute; left: 42%; right: 42%; top: 8%; bottom: 8%;
+  background: repeating-linear-gradient(180deg, transparent 0 20%, #5d6a70 20% 23%, transparent 23% 25%);
+}
+.scene[data-room="archive"] .a-desk {
+  left: 18%; top: 66%; width: 20%; height: 16%; z-index: 3;
+}
+.scene[data-room="archive"] .ad-top {
+  position: absolute; left: 0; right: 0; top: 0; height: 22%;
+  background: #5a3a22; clip-path: polygon(3% 0, 97% 0, 100% 100%, 0 100%);
+  box-shadow: inset 0 2px 0 #7a5432, inset -4px 0 0 rgba(0,0,0,.25);
+}
+.scene[data-room="archive"] .ad-leg {
+  position: absolute; top: 22%; bottom: 0; width: 6%; background: #241608;
+}
+.scene[data-room="archive"] .ad-leg.l { left: 6%; }
+.scene[data-room="archive"] .ad-leg.r { right: 6%; }
+.scene[data-room="archive"] .a-desk::after {
+  content: ""; position: absolute; left: -3%; right: -3%; bottom: -5%; height: 14%;
+  border-radius: 50%; background: rgba(0,0,0,.38); z-index: -1;
+}
+.scene[data-room="archive"] .a-file {
+  left: 20%; top: 59%; width: 9%; height: 7%; z-index: 4;
+}
+.scene[data-room="archive"] .af-body {
+  position: absolute; inset: 0; background: #cfc7b0;
+  box-shadow: inset 0 0 0 1px #6b6455, 2px 3px 0 rgba(0,0,0,.3);
+  transform: rotate(-3deg);
+}
+.scene[data-room="archive"] .af-body::before {
+  content: ""; position: absolute; left: 10%; right: 10%; top: 24%; height: 2px;
+  background: #8a8375; box-shadow: 0 7px 0 #8a8375, 0 14px 0 #8a8375;
+}
+.scene[data-room="archive"] .af-body::after {
+  content: ""; position: absolute; right: 10%; bottom: 12%; width: 16%; height: 20%;
+  border: 1px solid #a24a3a; transform: rotate(-8deg); opacity: .75;
+}
+.scene[data-room="archive"] .a-box {
+  left: 40%; top: 78%; width: 8%; height: 10%; z-index: 3;
+}
+.scene[data-room="archive"] .ab-body {
+  position: absolute; inset: 0; background: #a8906a;
+  box-shadow: inset 0 0 0 1px #6b5a3c, 3px 4px 0 rgba(0,0,0,.3);
+  transform: rotate(-2deg);
+}
+.scene[data-room="archive"] .ab-body::before {
+  content: ""; position: absolute; left: 4%; right: 4%; top: -10%; height: 16%;
+  background: #8f7650; clip-path: polygon(0 100%, 50% 0, 100% 100%);
+}
+.scene[data-room="archive"] .ab-body::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 22%; height: 2px;
+  background: #6b5a3c;
+}
+.scene[data-room="archive"] .a-chair {
+  left: 33%; top: 55%; width: 8%; height: 23%; z-index: 2;
+}
+.scene[data-room="archive"] .ah-back {
+  position: absolute; left: 16%; top: 0; width: 68%; height: 58%;
+  border-radius: 24% 24% 8% 8%; background: #2c3138;
+}
+.scene[data-room="archive"] .ah-seat {
+  position: absolute; left: 4%; bottom: 22%; width: 92%; height: 16%;
+  border-radius: 20%; background: #1b1f24;
+}
+.scene[data-room="archive"] .a-chair::before {
+  content: ""; position: absolute; left: 46%; top: 68%; width: 8%; height: 30%;
+  background: #1a1f24;
+}
+.scene[data-room="archive"] .a-chair::after {
+  content: ""; position: absolute; left: 16%; bottom: -2%; width: 68%; height: 5%;
+  border-radius: 50%; background: #14181c; box-shadow: 0 2px 0 rgba(0,0,0,.35);
+}
+.scene[data-room="archive"] .ad-pile {
+  position: absolute; left: 38%; top: -9%; width: 26%; height: 11%;
+  background: #cfc7b0; transform: rotate(3deg);
+  box-shadow: inset 0 0 0 1px #6b6455;
+}
+.scene[data-room="archive"] .ad-pile::after {
+  content: ""; position: absolute; left: 12%; right: 12%; top: 34%; height: 1px;
+  background: #8a8375; box-shadow: 0 4px 0 #8a8375, 0 8px 0 #8a8375;
+}
+.scene[data-room="archive"] .b-audio {
+  left: 55%; top: 58%; width: 25%; height: 20%; z-index: 3;
+}
+.scene[data-room="archive"] .ba-body {
+  position: absolute; left: 0; right: 0; top: 0; height: 30%;
+  background: #33454b; clip-path: polygon(2% 0, 98% 0, 100% 100%, 0 100%);
+  box-shadow: inset 0 3px 0 rgba(255,255,255,.14), inset 0 -3px 0 rgba(0,0,0,.35);
+}
+.scene[data-room="archive"] .b-audio::before {
+  content: ""; position: absolute; left: 6%; top: 30%; bottom: 0; width: 6%;
+  background: #1a2226; box-shadow: inset -2px 0 0 rgba(255,255,255,.06);
+}
+.scene[data-room="archive"] .b-audio::after {
+  content: ""; position: absolute; right: 6%; top: 30%; bottom: 0; width: 6%;
+  background: #1a2226; box-shadow: inset 2px 0 0 rgba(0,0,0,.3);
+}
+.scene[data-room="archive"] .ba-monitor {
+  position: absolute; left: 10%; top: -45%; width: 42%; height: 50%;
+  background: #1b2b30; border-radius: 2px;
+  box-shadow: inset 0 0 0 2px #0d1518, 0 0 0 1px #3f4a50;
+}
+.scene[data-room="archive"] .ba-monitor::after {
+  content: ""; position: absolute; inset: 10%;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 6%, #6ec0b0 6% 8%, transparent 8% 12%) left bottom / 100% 38% no-repeat,
+    linear-gradient(180deg, #16262b, #0d1518);
+  opacity: .8;
+}
+.scene[data-room="archive"] .ba-keys {
+  position: absolute; left: 14%; top: -6%; width: 30%; height: 7%;
+  background: #1a2226; box-shadow: inset 0 0 0 1px #3f4a50;
+  transform: skewX(-8deg);
+}
+.scene[data-room="archive"] .ba-keys::after {
+  content: ""; position: absolute; inset: 18% 8%;
+  background: repeating-linear-gradient(90deg, #55626a 0 1px, transparent 1px 7%);
+}
+.scene[data-room="archive"] .b-rack {
+  left: 80%; top: 32%; width: 8%; height: 30%; z-index: 2;
+}
+.scene[data-room="archive"] .br-body {
+  position: absolute; inset: 0; background: #263238;
+  box-shadow: inset 0 0 0 2px #10181b, 3px 5px 0 rgba(0,0,0,.35);
+}
+.scene[data-room="archive"] .br-body::before {
+  content: ""; position: absolute; left: 12%; top: 4%; width: 42%; height: 2.6%;
+  background: #d9d3c3;
+}
+.scene[data-room="archive"] .br-body::after {
+  content: ""; position: absolute; left: 10%; right: 10%; top: 8%; bottom: 8%;
+  background: repeating-linear-gradient(180deg, #3b4a50 0 7%, transparent 7% 12%);
+}
+.scene[data-room="archive"] .b-disk {
+  left: 82%; top: 54%; width: 5%; height: 7%; z-index: 4;
+}
+.scene[data-room="archive"] .bd-body {
+  position: absolute; inset: 0; background: #2e3438;
+  box-shadow: inset 0 0 0 1px #121618, 0 0 0 1px #48555b;
+}
+.scene[data-room="archive"] .bd-body::after {
+  content: ""; position: absolute; right: 12%; top: 18%; width: 16%; height: 16%;
+  background: #6ee0a0; border-radius: 50%;
+}
+
+/* ---------------- 第五章 · 办公室追加 ---------------- */
+
+.scene[data-room="office"] .s-safe {
+  left: 14%; top: 28%; width: 18%; height: 28%; z-index: 3;
+}
+.scene[data-room="office"] .s-safe::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: #3a2a1b;
+  box-shadow: inset 0 0 0 2px #1e150d, 4px 6px 0 rgba(0,0,0,.35);
+}
+.scene[data-room="office"] .s-safe::after {
+  content: ""; position: absolute; left: 6%; right: 6%; top: 4%; height: 5%;
+  background: repeating-linear-gradient(90deg, #6b5a3c 0 8%, #7a4a3a 8% 15%, #5b6670 15% 23%, transparent 23% 27%);
+}
+.scene[data-room="office"] .ss-body {
+  position: absolute; left: 18%; right: 18%; top: 24%; bottom: 10%;
+  background: #3a4045; box-shadow: inset 0 0 0 2px #1a1f22;
+}
+.scene[data-room="office"] .ss-body::before {
+  content: ""; position: absolute; left: 60%; top: 34%; width: 20%; height: 5%;
+  background: #c9a458; border-radius: 2px; box-shadow: inset 0 1px 0 #f0d79a;
+}
+.scene[data-room="office"] .ss-body::after {
+  content: ""; position: absolute; left: 46%; top: 30%; width: 10%; height: 16%;
+  background: #c9a458; border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #7a5a20;
+}
+.scene[data-room="office"] .s-rack {
+  left: 74%; top: 28%; width: 10%; height: 34%; z-index: 3;
+}
+.scene[data-room="office"] .sr-body {
+  position: absolute; inset: 0;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 9%, #1a2024 9% 10%, transparent 10% 18%),
+    #24292d;
+  box-shadow: inset 0 0 0 2px #101416, 4px 6px 0 rgba(0,0,0,.35);
+}
+.scene[data-room="office"] .sr-body::before {
+  content: ""; position: absolute; left: 12%; top: 4%; width: 42%; height: 2.4%;
+  background: #cfc7b0;
+}
+.scene[data-room="office"] .sr-body::after {
+  content: ""; position: absolute; left: 14%; right: 14%; top: 12%; height: 4px; background: #3f6b64;
+  box-shadow: 0 12px 0 #3f6b64, 0 24px 0 #3f6b64;
+}
+.scene[data-room="office"] .s-tray {
+  left: 40%; top: 64%; width: 10%; height: 6%; z-index: 5;
+}
+.scene[data-room="office"] .st-body {
+  position: absolute; inset: 0; background: #7c878c;
+  box-shadow: inset 0 0 0 1px #3a4246, 2px 3px 0 rgba(0,0,0,.3);
+}
+.scene[data-room="office"] .st-body::before {
+  content: ""; position: absolute; left: 10%; top: -55%; width: 58%; height: 80%;
+  background: #e8e2d6; transform: rotate(-4deg);
+  box-shadow: inset 0 0 0 1px #8a8274;
+}
+.scene[data-room="office"] .st-body::after {
+  content: ""; position: absolute; right: 8%; top: -40%; width: 22%; height: 46%;
+  background: #f0e2c4; border: 1px solid #a24a3a; transform: rotate(6deg);
+}
+.scene[data-room="office"] .s-drawer {
+  left: 52%; top: 74%; width: 12%; height: 6%; z-index: 4;
+}
+.scene[data-room="office"] .sd-body {
+  position: absolute; inset: 0; background: #4a3a2a;
+  box-shadow: inset 0 0 0 1px #241a10;
+}
+.scene[data-room="office"] .sd-body::before {
+  content: ""; position: absolute; left: 10%; right: 10%; top: -12%; height: 12%;
+  background: repeating-linear-gradient(90deg, #d6d2c4 0 12%, #b8b1a0 12% 16%, transparent 16% 28%);
+}
+.scene[data-room="office"] .sd-body::after {
+  content: ""; position: absolute; left: 42%; top: 38%; width: 16%; height: 18%;
+  background: #c9a458; border-radius: 2px;
+}
+.scene[data-room="office"] .s-door {
+  left: 3%; top: 18%; width: 9%; height: 44%; z-index: 2; background: #2b1e13;
+  box-shadow: inset 0 0 0 2px #4a3626;
+}
+.scene[data-room="cctv"] .cc-back {
+  position: absolute; left: 18%; top: 0; width: 64%; height: 56%; border-radius: 24% 24% 8% 8%;
+  background: #2c3138;
+}
+.scene[data-room="cctv"] .cc-seat {
+  position: absolute; left: 6%; bottom: 24%; width: 88%; height: 16%; border-radius: 20%; background: #1b1f24;
+}
+
+/* ---------------- 会议室 ---------------- */
+
+.scene[data-room="meeting"] .mt2-door {
+  left: 2%; top: 18%; width: 9%; height: 42%; background: #2b1e13; box-shadow: inset 0 0 0 2px #4a3626;
+  z-index: 2;
+}
+
+/* ---------------- 证物间 ---------------- */
+
+.scene[data-room="property"] .p2-door {
+  left: 88%; top: 30%; width: 9%; height: 40%; background: #2b1e13; box-shadow: inset 0 0 0 2px #4a3626;
+  z-index: 2;
+}
+.scene[data-room="property"] .p2-fridge {
+  left: 8%; top: 40%; width: 10%; height: 24%; z-index: 3;
+}
+.scene[data-room="property"] .pf-body {
+  position: absolute; inset: 0; background: #b8c2c4; box-shadow: inset 0 0 0 2px #5d6a70;
+}
+.scene[data-room="property"] .pf-body::after {
+  content: ""; position: absolute; left: 12%; top: 8%; width: 20%; height: 3px; background: #5d6a70;
+}
+.scene[data-room="property"] .p2-shelf {
+  left: 55%; top: 32%; width: 30%; height: 36%; z-index: 3;
+}
+.scene[data-room="property"] .ps-body {
+  position: absolute; inset: 0; background: #3f4a50; box-shadow: inset 0 0 0 2px #222a2e;
+}
+.scene[data-room="property"] .ps-body::after {
+  content: ""; position: absolute; left: 6%; right: 6%; top: 14%; height: 3px; background: #5d6a70;
+  box-shadow: 0 18px 0 #5d6a70, 0 36px 0 #5d6a70, 0 54px 0 #5d6a70;
+}
+.scene[data-room="property"] .p2-desk {
+  left: 14%; top: 60%; width: 26%; height: 18%; z-index: 3;
+}
+.scene[data-room="property"] .pd-top {
+  position: absolute; left: 0; right: 0; top: 0; height: 24%; background: #5a3a22;
+  box-shadow: inset 0 2px 0 #7a5432;
+}
+.scene[data-room="property"] .pd-leg {
+  position: absolute; top: 24%; bottom: 0; width: 5%; background: #241608;
+}
+.scene[data-room="property"] .pd-leg.l {
+  left: 6%;
+}
+.scene[data-room="property"] .pd-leg.r {
+  right: 6%;
+}
+.scene[data-room="property"] .p2-book {
+  left: 18%; top: 53%; width: 8%; height: 7%; z-index: 4;
+}
+.scene[data-room="property"] .pb2-body {
+  position: absolute; inset: 0; background: #d6d2c4; box-shadow: inset 0 0 0 1px #6b6455;
+}
+.scene[data-room="property"] .p2-case {
+  left: 28%; top: 53%; width: 9%; height: 7%; z-index: 4;
+}
+.scene[data-room="property"] .pc2-body {
+  position: absolute; inset: 0; background: #c8b48c; box-shadow: inset 0 0 0 1px #7a6a48;
+}
+
+/* ---------------- 旧档案库 ----------------
+   左：铁皮柜 / 中：开架货架 / 右：旧电脑与登记桌
+   -------------------------------------------------- */
+
+.scene[data-room="archive2"] .r-door {
+  left: 3%; width: 8%; z-index: 2;
+}
+.scene[data-room="archive2"] .r-door2 {
+  left: 88%; width: 8%; z-index: 2;
+}
+.scene[data-room="archive2"] .r-cab {
+  left: 11%; top: 28%; width: 16%; height: 34%; z-index: 3;
+}
+.scene[data-room="archive2"] .rc-body {
+  position: absolute; inset: 0; background: #4a5358;
+  box-shadow: inset 0 0 0 2px #262d31, 4px 6px 0 rgba(0,0,0,.35);
+}
+.scene[data-room="archive2"] .rc-body::before {
+  content: ""; position: absolute; left: 38%; top: 4%; width: 24%; height: 2.6%;
+  background: #cfc7b0; box-shadow: 0 1px 0 #262d31;
+}
+.scene[data-room="archive2"] .rc-body::after {
+  content: ""; position: absolute; left: 12%; right: 12%; top: 8%; bottom: 8%;
+  background: repeating-linear-gradient(180deg, #6b777c 0 2.4%, transparent 2.4% 25%);
+}
+.scene[data-room="archive2"] .r-shelf {
+  left: 30%; top: 26%; width: 18%; height: 36%; z-index: 3;
+}
+.scene[data-room="archive2"] .rs-body {
+  position: absolute; inset: 0; background: #3a444a;
+  box-shadow: inset 0 0 0 2px #1e2529, 4px 6px 0 rgba(0,0,0,.35);
+}
+.scene[data-room="archive2"] .rs-body::before {
+  content: ""; position: absolute; left: 8%; right: 8%; top: 10%; bottom: 10%;
+  background:
+    repeating-linear-gradient(90deg, #6b5a3c 0 7%, #7a4a3a 7% 13%, #5b6670 13% 20%, transparent 20% 24%) 0 18% / 100% 9% no-repeat,
+    repeating-linear-gradient(90deg, #5b6670 0 7%, #6b5a3c 7% 13%, #7a4a3a 13% 20%, transparent 20% 24%) 0 46% / 100% 9% no-repeat,
+    repeating-linear-gradient(90deg, #7a4a3a 0 7%, #5b6670 7% 13%, #6b5a3c 13% 20%, transparent 20% 24%) 0 74% / 100% 9% no-repeat;
+}
+.scene[data-room="archive2"] .rs-body::after {
+  content: ""; position: absolute; left: 5%; right: 5%; top: 8%; bottom: 8%;
+  background: repeating-linear-gradient(180deg, #55626a 0 2.2%, transparent 2.2% 33.33%);
+}
+.scene[data-room="archive2"] .r-book {
+  left: 38%; top: 50%; width: 7%; height: 6%; z-index: 4;
+}
+.scene[data-room="archive2"] .rb-body {
+  position: absolute; inset: 0; background: #d6d2c4;
+  box-shadow: inset 0 0 0 1px #6b6455, 2px 3px 0 rgba(0,0,0,.3);
+}
+.scene[data-room="archive2"] .rb-body::after {
+  content: ""; position: absolute; left: 10%; right: 10%; top: 24%; height: 2px;
+  background: #8a8375; box-shadow: 0 7px 0 #8a8375, 0 14px 0 #8a8375;
+}
+.scene[data-room="archive2"] .r-pc {
+  left: 54%; top: 53%; width: 12%; height: 13%; z-index: 4;
+}
+.scene[data-room="archive2"] .rp-body {
+  position: absolute; inset: 0 0 26% 0; background: #16262b;
+  box-shadow: inset 0 0 0 2px #0d1416;
+}
+.scene[data-room="archive2"] .rp-body::after {
+  content: ""; position: absolute; inset: 12%;
+  background: repeating-linear-gradient(180deg, transparent 0 22%, #6ec0b0 22% 25%, transparent 25% 44%);
+  opacity: .55;
+}
+.scene[data-room="archive2"] .rp-keyboard {
+  position: absolute; left: 6%; top: 88%; width: 54%; height: 10%;
+  background: #2a3338; box-shadow: inset 0 0 0 1px #121618;
+  transform: skewX(-8deg);
+}
+.scene[data-room="archive2"] .rp-keyboard::after {
+  content: ""; position: absolute; inset: 18% 8%;
+  background: repeating-linear-gradient(90deg, #55626a 0 1px, transparent 1px 9%);
+}
+.scene[data-room="archive2"] .r-desk {
+  left: 52%; top: 66%; width: 22%; height: 16%; z-index: 3;
+}
+.scene[data-room="archive2"] .rd-top {
+  position: absolute; left: 0; right: 0; top: 0; height: 22%;
+  background: #5a3a22; clip-path: polygon(3% 0, 97% 0, 100% 100%, 0 100%);
+  box-shadow: inset 0 2px 0 #7a5432, inset -4px 0 0 rgba(0,0,0,.25);
+}
+.scene[data-room="archive2"] .rd-leg {
+  position: absolute; top: 22%; bottom: 0; width: 6%; background: #241608;
+}
+.scene[data-room="archive2"] .rd-leg.l { left: 6%; }
+.scene[data-room="archive2"] .rd-leg.r { right: 6%; }
+.scene[data-room="archive2"] .r-desk::after {
+  content: ""; position: absolute; left: -3%; right: -3%; bottom: -5%; height: 14%;
+  border-radius: 50%; background: rgba(0,0,0,.38); z-index: -1;
+}
+
+/* ---------------- 机房 ----------------
+   左：两列机柜 / 中：控制台 / 右：备份磁带与陈屿
+   -------------------------------------------------- */
+
+.scene[data-room="server2"] .v-door {
+  left: 3%; width: 8%; z-index: 2;
+}
+.scene[data-room="server2"] .v-rack {
+  left: 14%; top: 24%; width: 14%; height: 38%; z-index: 4;
+}
+.scene[data-room="server2"] .vr-body {
+  position: absolute; inset: 0; background: #23292d;
+  box-shadow: inset 0 0 0 2px #101416, 4px 6px 0 rgba(0,0,0,.35);
+}
+.scene[data-room="server2"] .vr-body::before {
+  content: ""; position: absolute; left: 12%; top: 3%; width: 42%; height: 2.2%;
+  background: #cfc7b0;
+}
+.scene[data-room="server2"] .vr-body::after {
+  content: ""; position: absolute; left: 18%; top: 10%; width: 8%; height: 5%;
+  background: #4f9e6a;
+  box-shadow: 0 18px 0 #4f9e6a, 0 36px 0 #4f9e6a, 0 54px 0 #c9a458;
+}
+.scene[data-room="server2"] .v-rack2 {
+  left: 30%; top: 24%; width: 14%; height: 38%; z-index: 3;
+}
+.scene[data-room="server2"] .vr-body2 {
+  position: absolute; inset: 0; background: #1c2125;
+  box-shadow: inset 0 0 0 2px #0d1214, 4px 6px 0 rgba(0,0,0,.35);
+}
+.scene[data-room="server2"] .vr-body2::before {
+  content: ""; position: absolute; left: 12%; top: 3%; width: 42%; height: 2.2%;
+  background: #b8b1a0;
+}
+.scene[data-room="server2"] .vr-body2::after {
+  content: ""; position: absolute; left: 12%; right: 12%; top: 8%; bottom: 8%;
+  background: repeating-linear-gradient(180deg, #2f373c 0 8%, transparent 8% 14%);
+}
+.scene[data-room="server2"] .v-console {
+  left: 54%; top: 64%; width: 22%; height: 18%; z-index: 4;
+}
+.scene[data-room="server2"] .vc-body {
+  position: absolute; left: 0; right: 0; top: 0; height: 30%;
+  background: #33454b; clip-path: polygon(2% 0, 98% 0, 100% 100%, 0 100%);
+  box-shadow: inset 0 3px 0 rgba(255,255,255,.14), inset 0 -3px 0 rgba(0,0,0,.35);
+}
+.scene[data-room="server2"] .v-console::before {
+  content: ""; position: absolute; left: 6%; top: 30%; bottom: 0; width: 6%;
+  background: #1a2226; box-shadow: inset -2px 0 0 rgba(255,255,255,.06);
+}
+.scene[data-room="server2"] .v-console::after {
+  content: ""; position: absolute; right: 6%; top: 30%; bottom: 0; width: 6%;
+  background: #1a2226; box-shadow: inset 2px 0 0 rgba(0,0,0,.3);
+}
+.scene[data-room="server2"] .vc-monitor {
+  position: absolute; left: 10%; top: -55%; width: 46%; height: 55%;
+  background: #16262b; border-radius: 2px;
+  box-shadow: inset 0 0 0 2px #0d1416, 0 0 0 1px #3f4a50;
+}
+.scene[data-room="server2"] .vc-monitor::after {
+  content: ""; position: absolute; inset: 12%;
+  background:
+    radial-gradient(circle at 84% 24%, #d1614a 0 7%, transparent 8%),
+    repeating-linear-gradient(180deg, transparent 0 20%, #3f6b64 20% 23%, transparent 23% 38%),
+    #16262b;
+  opacity: .9;
+}
+.scene[data-room="server2"] .vc-keys {
+  position: absolute; left: 12%; top: -6%; width: 42%; height: 7%;
+  background: #1a2226; box-shadow: inset 0 0 0 1px #3f4a50;
+  transform: skewX(-7deg);
+}
+.scene[data-room="server2"] .vc-keys::after {
+  content: ""; position: absolute; inset: 18% 8%;
+  background: repeating-linear-gradient(90deg, #55626a 0 1px, transparent 1px 8%);
+}
+.scene[data-room="server2"] .v-tape {
+  left: 70%; top: 42%; width: 8%; height: 20%; z-index: 4;
+}
+.scene[data-room="server2"] .vt-body {
+  position: absolute; inset: 0; background: #2e3438;
+  box-shadow: inset 0 0 0 1px #121618, 3px 5px 0 rgba(0,0,0,.35);
+}
+.scene[data-room="server2"] .vt-body::before {
+  content: ""; position: absolute; left: 16%; top: 8%; width: 28%; height: 14%;
+  border-radius: 50%; background: #1c2327;
+  box-shadow: 12px 0 0 -1px #1c2327;
+}
+.scene[data-room="server2"] .vt-body::after {
+  content: ""; position: absolute; left: 14%; right: 14%; top: 10%; bottom: 10%;
+  background: repeating-linear-gradient(180deg, #39434a 0 9%, transparent 9% 14%);
+}
+
+/* ---------------- 走廊 ---------------- */
+
+.scene[data-room="corridor"] .g-door {
+  left: 8%; top: 24%; width: 10%; height: 40%; background: #2b1e13; box-shadow: inset 0 0 0 2px #4a3626;
+  z-index: 2;
+}
+.scene[data-room="corridor"] .g-cam {
+  left: 36%; top: 8%; width: 8%; height: 7%; z-index: 4;
+}
+.scene[data-room="corridor"] .gc-body {
+  position: absolute; left: 2%; right: 2%; top: 24%; bottom: 4%;
+  background: #2a3035; border-radius: 4px 9px 9px 4px;
+  transform: rotate(-5deg);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.12), inset -4px 0 0 rgba(0,0,0,.35),
+    3px 4px 0 rgba(0,0,0,.35);
+}
+.scene[data-room="corridor"] .gc-body::before {
+  content: ""; position: absolute; left: 42%; top: -40%; width: 16%; height: 48%;
+  background: #1b2226; border-radius: 2px 2px 0 0;
+  box-shadow: inset 0 2px 0 #3d4a4f;
+}
+.scene[data-room="corridor"] .gc-body::after {
+  content: ""; position: absolute; left: 10%; right: 6%; top: 10%; height: 10%;
+  border-radius: 4px; background: rgba(255,255,255,.10);
+}
+.scene[data-room="corridor"] .gc-lens {
+  position: absolute; right: 7%; top: 23%; width: 22%; aspect-ratio: 1;
+  border-radius: 50%; background: #080d10;
+  box-shadow: inset 0 0 0 2px #55626a, inset 0 0 0 4px #171d21;
+}
+.scene[data-room="corridor"] .gc-lens::after {
+  content: ""; position: absolute; inset: 30%; border-radius: 50%;
+  background: #2e4d55; box-shadow: inset 0 0 0 1px rgba(180,220,230,.22);
+}
+.scene[data-room="corridor"] .gc-led {
+  position: absolute; left: 13%; top: 30%; width: 7%; aspect-ratio: 1;
+  border-radius: 50%; background: #e0503c;
+  box-shadow: 0 0 5px rgba(224,80,60,.8);
+}
+.scene[data-room="corridor"] .g-pantry {
+  left: 62%; top: 40%; width: 16%; height: 24%; z-index: 3;
+}
+.scene[data-room="corridor"] .gp-body {
+  position: absolute; inset: 0; background: #2a2119; box-shadow: inset 0 0 0 2px #14100c;
+}
+.scene[data-room="corridor"] .gp-body::after {
+  content: ""; position: absolute; left: 10%; right: 10%; top: 20%; height: 3px; background: #c9b78a;
+  box-shadow: 0 14px 0 #e8e2d6;
+}
+.scene[data-room="corridor"] .g-mat {
+  left: 22%; top: 82%; width: 16%; height: 5%; z-index: 4;
+}
+.scene[data-room="corridor"] .gm-body {
+  position: absolute; inset: 0; background: #2f3438; clip-path: polygon(4% 0, 96% 0, 100% 100%, 0 100%);
+}
+.scene[data-room="corridor"] .g-fire {
+  left: 84%; top: 30%; width: 9%; height: 40%; z-index: 2; background: #3a444a;
+  box-shadow: inset 0 0 0 2px #1e2529;
+}
+.scene[data-room="corridor"] .gf-body {
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(180deg, transparent 0 60%, #556 60% 62%);
+}
+
+/* ---------------- 解剖间 ---------------- */
+
+.scene[data-room="dissect"] .ds-door {
+  left: 82%; top: 22%; width: 9%; height: 40%; background: #2f3a3f; box-shadow: inset 0 0 0 2px #556468;
+  z-index: 2;
+}
+.scene[data-room="morgue"] .m-door2 {
+  left: 88%; top: 22%; width: 8%; height: 34%; background: #2f3a3f; box-shadow: inset 0 0 0 2px #556468;
+  z-index: 2;
+}
+.scene[data-room="dissect"] .ds-table {
+  left: 36%; top: 62%; width: 34%; height: 20%; z-index: 3;
+}
+.scene[data-room="dissect"] .dt-top {
+  position: absolute; left: 0; right: 0; top: 0; height: 14%; background: #8a949a;
+  box-shadow: inset 0 2px 0 #b0babe;
+}
+.scene[data-room="dissect"] .dt-base {
+  position: absolute; left: 18%; right: 18%; top: 14%; bottom: 0; background: #4a5358;
+}
+.scene[data-room="dissect"] .ds-body {
+  left: 38%; top: 50%; width: 30%; height: 12%; z-index: 4;
+}
+.scene[data-room="dissect"] .db-body {
+  position: absolute; inset: 0; background: #9aa4a8; border-radius: 40% 8% 8% 40% / 60% 30% 30% 60%;
+  box-shadow: inset 0 0 0 1px #5d6a70;
+}
+.scene[data-room="dissect"] .ds-lamp {
+  left: 44%; top: 6%; width: 16%; height: 30%; z-index: 2;
+}
+.scene[data-room="dissect"] .dl-arm {
+  position: absolute; left: 48%; top: 0; width: 4%; height: 58%; background: #3b4448;
+}
+.scene[data-room="dissect"] .dl-head {
+  position: absolute; left: 20%; top: 56%; width: 60%; height: 18%; background: #6d7a80;
+  border-radius: 40% 40% 10% 10%;
+}
+.scene[data-room="dissect"] .ds-cab {
+  left: 20%; top: 38%; width: 12%; height: 28%; z-index: 3;
+}
+.scene[data-room="dissect"] .dc-body {
+  position: absolute; inset: 0; background: #4a5358; box-shadow: inset 0 0 0 2px #262d31;
+}
+.scene[data-room="dissect"] .dc-body::after {
+  content: ""; position: absolute; left: 12%; right: 12%; top: 20%; height: 3px; background: #6b777c;
+  box-shadow: 0 18px 0 #6b777c, 0 36px 0 #6b777c;
+}
+.scene[data-room="dissect"] .ds-sink {
+  left: 8%; top: 54%; width: 10%; height: 12%; z-index: 3;
+}
+.scene[data-room="dissect"] .dk-body {
+  position: absolute; inset: 0; background: #7c878c; box-shadow: inset 0 0 0 1px #3a4246;
+}
+
+/* ---------------- 储藏间 ----------------
+   左：货架 / 中：拖把桶 / 右：清洁剂桶
+   -------------------------------------------------- */
+
+.scene[data-room="storage"] .st-door {
+  left: 3%; width: 9%; z-index: 2;
+}
+.scene[data-room="storage"] .st-rack {
+  left: 14%; top: 26%; width: 24%; height: 34%; z-index: 4;
+}
+.scene[data-room="storage"] .st-body {
+  position: absolute; inset: 0; background: #3f4a50;
+  box-shadow: inset 0 0 0 2px #222a2e, 4px 6px 0 rgba(0,0,0,.35);
+}
+.scene[data-room="storage"] .st-body::before {
+  content: ""; position: absolute; left: 8%; right: 8%; top: 16%; bottom: 16%;
+  background:
+    repeating-linear-gradient(90deg, #7a4a3a 0 6%, transparent 6% 12%, #5b6670 12% 18%, transparent 18% 24%) 0 18% / 100% 8% no-repeat,
+    repeating-linear-gradient(90deg, #5b6670 0 6%, #7a4a3a 6% 12%, transparent 12% 18%) 0 46% / 100% 8% no-repeat,
+    repeating-linear-gradient(90deg, #7a4a3a 0 6%, #5b6670 6% 12%, transparent 12% 18%) 0 74% / 100% 8% no-repeat;
+}
+.scene[data-room="storage"] .st-body::after {
+  content: ""; position: absolute; left: 6%; right: 6%; top: 10%; bottom: 10%;
+  background: repeating-linear-gradient(180deg, #5d6a70 0 2%, transparent 2% 25%);
+}
+.scene[data-room="storage"] .st-mop {
+  left: 54%; top: 72%; width: 10%; height: 10%; z-index: 3;
+}
+.scene[data-room="storage"] .sm-body {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, #5d6a70 0 12%, #4a5358 12% 100%);
+  border-radius: 8% 8% 30% 30%;
+  box-shadow: inset 0 0 0 2px #262d31, 3px 4px 0 rgba(0,0,0,.3);
+}
+.scene[data-room="storage"] .sm-body::before {
+  content: ""; position: absolute; left: 38%; top: -108%; width: 8%; height: 110%;
+  background: #8a7a5c; box-shadow: inset 1px 0 0 rgba(255,255,255,.1);
+}
+.scene[data-room="storage"] .sm-body::after {
+  content: ""; position: absolute; left: 28%; top: -118%; width: 28%; height: 12%;
+  background: #6b5a3c;
+}
+.scene[data-room="storage"] .st-soap {
+  left: 70%; top: 62%; width: 14%; height: 18%; z-index: 3;
+}
+.scene[data-room="storage"] .st-soap::before {
+  content: ""; position: absolute; left: -6%; top: 18%; width: 8%; height: 52%;
+  background: #2b3338; border-radius: 2px;
+}
+.scene[data-room="storage"] .st-soap::after {
+  content: ""; position: absolute; left: 18%; top: -6%; width: 12%; height: 8%;
+  background: #c9a458; clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.scene[data-room="storage"] .ss2-body {
+  position: absolute; inset: 0; background: #b8c2c4;
+  box-shadow: inset 0 0 0 2px #5d6a70, 4px 6px 0 rgba(0,0,0,.3);
+}
+.scene[data-room="storage"] .ss2-body::before {
+  content: ""; position: absolute; left: 16%; top: 18%; width: 68%; height: 24%;
+  background: #d9a441; box-shadow: inset 0 0 0 1px #8a6a26;
+}
+.scene[data-room="storage"] .ss2-body::after {
+  content: ""; position: absolute; left: 12%; right: 12%; bottom: 6%; height: 8%;
+  background: repeating-linear-gradient(90deg, #2b3338 0 14%, transparent 14% 28%);
+}
+
+/* ---------------- 前台 ---------------- */
+
+.scene[data-room="reception"] .fr-door {
+  left: 6%; top: 22%; width: 9%; height: 40%; background: #2b1e13; box-shadow: inset 0 0 0 2px #4a3626;
+  z-index: 2;
+}
+.scene[data-room="reception"] .fr-desk {
+  left: 26%; top: 58%; width: 44%; height: 20%; z-index: 3;
+}
+.scene[data-room="reception"] .fd-top {
+  position: absolute; left: 0; right: 0; top: 0; height: 20%; background: #6b4a2c;
+  box-shadow: inset 0 2px 0 #8a6238; clip-path: polygon(3% 0, 97% 0, 100% 100%, 0 100%);
+}
+.scene[data-room="reception"] .fd-front {
+  position: absolute; left: 2%; right: 2%; top: 20%; bottom: 0; background: #3c2614;
+}
+.scene[data-room="reception"] .fr-book {
+  left: 32%; top: 52%; width: 8%; height: 6%; z-index: 4;
+}
+.scene[data-room="reception"] .fb2-body {
+  position: absolute; inset: 0; background: #d6d2c4; box-shadow: inset 0 0 0 1px #6b6455;
+}
+.scene[data-room="reception"] .fr-mon {
+  left: 58%; top: 48%; width: 10%; height: 10%; z-index: 4;
+}
+.scene[data-room="reception"] .fm2-body {
+  position: absolute; inset: 0 0 20% 0; background: #16262b; box-shadow: inset 0 0 0 2px #0d1416;
+}
+.scene[data-room="reception"] .fr-lift {
+  left: 84%; top: 24%; width: 10%; height: 36%; z-index: 2;
+}
+.scene[data-room="reception"] .fl-body {
+  position: absolute; inset: 0; background: #2c3236; box-shadow: inset 0 0 0 2px #14181b;
+}
+.scene[data-room="reception"] .fl-body::after {
+  content: ""; position: absolute; left: 10%; right: 10%; top: 8%; height: 4px; background: #c9a458;
+}
+
+/* ---------------- 电梯机房 ----------------
+   左：控制柜 / 中：楼层指示与检修单 / 右：曳引机与回监控室的门
+   -------------------------------------------------- */
+
+.scene[data-room="elevator"] .ev-door {
+  left: 86%; width: 8%; z-index: 2;
+}
+.scene[data-room="elevator"] .ev-pipe {
+  z-index: 1; background: #2f3a40;
+  box-shadow: inset 0 1px 0 #4f5b62, 0 2px 0 rgba(0,0,0,.4);
+}
+.scene[data-room="elevator"] .ev-pipe.h {
+  left: 4%; top: 8%; width: 78%; height: 1.1%;
+}
+.scene[data-room="elevator"] .ev-pipe.v {
+  left: 4%; top: 8%; width: 1.1%; height: 52%;
+}
+.scene[data-room="elevator"] .ev-vent {
+  left: 78%; top: 20%; width: 6%; height: 5%; z-index: 1;
+  background: #232b2f; box-shadow: inset 0 0 0 1px #4a555b, 2px 3px 0 rgba(0,0,0,.3);
+}
+.scene[data-room="elevator"] .ev-vent::after {
+  content: ""; position: absolute; inset: 12% 10%;
+  background: repeating-linear-gradient(180deg, #4a555b 0 12%, transparent 12% 24%);
+}
+.scene[data-room="elevator"] .ev-sign {
+  left: 47%; top: 13%; width: 4.6%; height: 6%; z-index: 2;
+  background: #d9a441; clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  filter: drop-shadow(2px 3px 0 rgba(0,0,0,.35));
+}
+.scene[data-room="elevator"] .ev-sign::after {
+  content: "!"; position: absolute; left: 50%; top: 38%; transform: translateX(-50%);
+  font-family: "Segoe UI", sans-serif; font-size: 14px; font-weight: 700; line-height: 1;
+  color: #1a1f22;
+}
+.scene[data-room="elevator"] .ev-tray {
+  left: 5%; top: 61%; width: 76%; height: 1.6%; z-index: 2;
+  background: #1a2226; box-shadow: inset 0 1px 0 #4a555b, 0 2px 0 rgba(0,0,0,.4);
+}
+.scene[data-room="elevator"] .ev-tray::after {
+  content: ""; position: absolute; left: 1%; right: 1%; top: 30%; height: 40%;
+  background: repeating-linear-gradient(90deg, #c9a458 0 6%, #1a2226 6% 12%);
+  opacity: .75;
+}
+.scene[data-room="elevator"] .ev-motor {
+  left: 58%; top: 45%; width: 20%; height: 19%; z-index: 3;
+}
+.scene[data-room="elevator"] .ev-motor::before {
+  content: ""; position: absolute; left: 4%; top: -110%; width: 22%; height: 112%; z-index: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 14%, #49555b 14% 18%, transparent 18% 32%);
+}
+.scene[data-room="elevator"] .evm-base {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 22%;
+  background: #20282c; border-radius: 1px;
+  box-shadow: inset 0 3px 0 #4a555b, 0 5px 0 rgba(0,0,0,.35);
+}
+.scene[data-room="elevator"] .evm-drum {
+  position: absolute; left: 5%; top: 2%; width: 24%; height: 68%;
+  border-radius: 50%; background: #3b454b;
+  box-shadow: inset 0 0 0 5px #5a666d, inset 0 0 0 9px #2b3338, inset -6px -4px 0 rgba(0,0,0,.25);
+}
+.scene[data-room="elevator"] .evm-drum::after {
+  content: ""; position: absolute; inset: 34%; border-radius: 50%;
+  background: #1c2327; box-shadow: 0 0 0 3px #6d7a82;
+}
+.scene[data-room="elevator"] .evm-box {
+  position: absolute; right: 2%; top: 16%; width: 42%; height: 56%;
+  background: #4a565e; border-radius: 2px 5px 5px 2px;
+  box-shadow: inset 0 3px 0 rgba(255,255,255,.12), inset -6px 0 0 rgba(0,0,0,.25);
+}
+.scene[data-room="elevator"] .evm-box::after {
+  content: ""; position: absolute; left: 10%; right: 10%; top: 22%; height: 56%;
+  background: repeating-linear-gradient(180deg, #39434a 0 10%, #55626a 10% 14%, transparent 14% 22%);
+}
+.scene[data-room="elevator"] .ev-cab {
+  left: 9%; top: 33%; width: 16%; height: 33%; z-index: 4;
+}
+.scene[data-room="elevator"] .ev-cab::after {
+  content: ""; position: absolute; left: 84%; top: 78%; width: 36%; height: 1.4%;
+  background: #1a2226; transform: rotate(6deg); transform-origin: 0 50%;
+  box-shadow: 0 2px 0 rgba(0,0,0,.3);
+}
+.scene[data-room="elevator"] .ec-body {
+  position: absolute; inset: 0; background: #3f4a50; border-radius: 2px;
+  box-shadow: inset 0 0 0 2px #20282c, inset -7px 0 0 rgba(0,0,0,.3), 4px 6px 0 rgba(0,0,0,.35);
+}
+.scene[data-room="elevator"] .ec-body::after {
+  content: ""; position: absolute; left: 52%; top: 36%; bottom: 8%; width: 1px;
+  background: #20282c; box-shadow: 1px 0 0 rgba(255,255,255,.08);
+}
+.scene[data-room="elevator"] .ec-screen {
+  position: absolute; left: 8%; top: 8%; width: 48%; height: 13%;
+  background: #0b1e22; color: #7fe0c0;
+  font-family: ui-monospace, Consolas, monospace; font-size: 9px; font-weight: 700; letter-spacing: 1px;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: inset 0 0 0 2px #5b686e; border-radius: 1px;
+}
+.scene[data-room="elevator"] .ec-keys {
+  position: absolute; left: 8%; top: 28%; width: 36%; height: 24%;
+  background:
+    repeating-linear-gradient(90deg, #8b979d 0 12%, transparent 12% 20%),
+    repeating-linear-gradient(180deg, #8b979d 0 16%, transparent 16% 26%);
+}
+.scene[data-room="elevator"] .ec-warn {
+  position: absolute; right: 8%; top: 8%; width: 26%; height: 17%;
+  background: #d9a441; color: #1a1f22;
+  font-family: "Segoe UI", sans-serif; font-size: 11px; font-weight: 700;
+  display: grid; place-items: center;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.scene[data-room="elevator"] .ev-panel {
+  left: 29%; top: 20%; width: 13%; height: 22%; z-index: 2;
+}
+.scene[data-room="elevator"] .ep-body {
+  position: absolute; inset: 0; background: #2b3338; border-radius: 2px;
+  box-shadow: inset 0 0 0 2px #141a1d, inset -5px 0 0 rgba(0,0,0,.3), 3px 5px 0 rgba(0,0,0,.3);
+}
+.scene[data-room="elevator"] .ep-body::before {
+  content: ""; position: absolute; left: 22%; right: 22%; top: 10%; bottom: 10%;
+  background: repeating-linear-gradient(180deg, #55626a 0 2%, transparent 2% 8%);
+}
+.scene[data-room="elevator"] .ep-body::after {
+  content: "12"; position: absolute; left: 50%; top: 12%; transform: translateX(-50%);
+  font-family: ui-monospace, Consolas, monospace; font-size: 18px; font-weight: 700;
+  color: #7fe0c0; line-height: 1;
+}
+.scene[data-room="elevator"] .ev-maint {
+  left: 64%; top: 33%; width: 7.5%; height: 10%; z-index: 4;
+}
+.scene[data-room="elevator"] .em-body {
+  position: absolute; inset: 0; background: #e8e2d6;
+  box-shadow: inset 0 0 0 1px #8a8274, 2px 3px 0 rgba(0,0,0,.35);
+  transform: rotate(-3deg);
+}
+.scene[data-room="elevator"] .em-body::before {
+  content: ""; position: absolute; left: 24%; top: -9%; width: 52%; height: 12%;
+  background: #8b979d; border-radius: 1px; box-shadow: 0 1px 0 rgba(255,255,255,.3);
+}
+.scene[data-room="elevator"] .em-body::after {
+  content: ""; position: absolute; left: 12%; right: 12%; top: 24%; height: 2px;
+  background: #a8a090; box-shadow: 0 7px 0 #a8a090, 0 14px 0 #a8a090, 0 21px 0 #a8a090;
+}
+
+/* 追加的两扇门 */
+
+.scene[data-room="floor"] .f-door2 {
+  left: 92%; top: 22%; width: 7%; height: 36%; background: #2b1e13; box-shadow: inset 0 0 0 2px #4a3626;
+  z-index: 2;
+}
+.scene[data-room="cctv"] .c-door2 {
+  left: 90%; top: 22%; width: 8%; height: 34%; background: #2b1e13; box-shadow: inset 0 0 0 2px #4a3626;
+  z-index: 2;
+}
+.scene[data-room="pantry"] .pm-body::after {
+  content: ""; position: absolute; left: 16%; top: 12%; width: 30%; height: 6%; background: #c9a458;
+}
+.scene[data-room="pantry"] .ps2-body {
+  position: absolute; inset: 0; background: #4a3a2a; box-shadow: inset 0 0 0 2px #241a10;
+}
+.scene[data-room="pantry"] .ps2-body::after {
+  content: ""; position: absolute; left: 8%; right: 8%; top: 16%; height: 4px; background: #e8e2d6;
+  box-shadow: 0 14px 0 #e8e2d6, 0 28px 0 transparent;
+}
+.scene[data-room="pantry"] .pf2-body {
+  position: absolute; inset: 0; background: #b8c2c4; box-shadow: inset 0 0 0 2px #5d6a70;
+}
+
+/* ---------------- 化验室 ---------------- */
+
+.scene[data-room="lab"] .lb-door {
+  left: 84%; top: 22%; width: 9%; height: 38%; background: #2f3a3f; box-shadow: inset 0 0 0 2px #556468;
+  z-index: 2;
+}
+.scene[data-room="dissect"] .ds-door2 {
+  left: 92%; top: 22%; width: 7%; height: 34%; background: #2f3a3f; box-shadow: inset 0 0 0 2px #556468;
+  z-index: 2;
+}
+.scene[data-room="lab"] .lb-bench {
+  left: 26%; top: 60%; width: 46%; height: 18%; z-index: 3;
+}
+.scene[data-room="lab"] .lbn-top {
+  position: absolute; left: 0; right: 0; top: 0; height: 18%; background: #8a949a;
+  box-shadow: inset 0 2px 0 #b0babe;
+}
+.scene[data-room="lab"] .lbn-leg {
+  position: absolute; left: 8%; right: 8%; top: 18%; bottom: 0; background: #4a5358;
+}
+.scene[data-room="lab"] .lb-micro {
+  left: 38%; top: 44%; width: 10%; height: 16%; z-index: 4;
+}
+.scene[data-room="lab"] .lm-body {
+  position: absolute; inset: 0 0 30% 0; background: #23282b; border-radius: 30% 30% 10% 10%;
+  box-shadow: inset 0 0 0 1px #101416;
+}
+.scene[data-room="lab"] .lb-rack {
+  left: 22%; top: 36%; width: 12%; height: 24%; z-index: 3;
+}
+.scene[data-room="lab"] .lr-body {
+  position: absolute; inset: 0; background: #4a5358; box-shadow: inset 0 0 0 2px #262d31;
+}
+.scene[data-room="lab"] .lr-body::after {
+  content: ""; position: absolute; left: 12%; right: 12%; top: 18%; height: 3px; background: #6b777c;
+  box-shadow: 0 14px 0 #6b777c, 0 28px 0 #6b777c;
+}
+
+/* ---------------- 拷贝室 ----------------
+   左：复印机 / 中：工作台 / 右：废纸篓
+   -------------------------------------------------- */
+
+.scene[data-room="copy"] .cp-door {
+  left: 3%; width: 8%; z-index: 2;
+}
+.scene[data-room="copy"] .cp-door2 {
+  left: 88%; width: 8%; z-index: 2;
+}
+.scene[data-room="copy"] .cp-machine {
+  left: 20%; top: 52%; width: 18%; height: 30%; z-index: 4;
+}
+.scene[data-room="copy"] .cm-body {
+  position: absolute; inset: 0; background: #4a5358;
+  box-shadow: inset 0 0 0 2px #262d31, 5px 7px 0 rgba(0,0,0,.35);
+}
+.scene[data-room="copy"] .cm-body::before {
+  content: ""; position: absolute; left: 8%; right: 8%; top: 5%; height: 16%;
+  background: #333d42; box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+}
+.scene[data-room="copy"] .cm-body::after {
+  content: ""; position: absolute; left: 14%; right: 30%; top: 7%; height: 8%;
+  background: #b8c2c4; box-shadow: 0 0 0 1px #242c30;
+}
+.scene[data-room="copy"] .cm-panel {
+  position: absolute; right: 10%; top: 24%; width: 24%; height: 16%;
+  background: #2a3338; box-shadow: inset 0 0 0 1px #141a1d;
+}
+.scene[data-room="copy"] .cm-panel::after {
+  content: ""; position: absolute; left: 12%; right: 12%; top: 20%; height: 26%;
+  background: repeating-linear-gradient(90deg, #8b979d 0 10%, transparent 10% 20%);
+}
+.scene[data-room="copy"] .cp-bin {
+  left: 72%; top: 78%; width: 8%; height: 10%; z-index: 3;
+}
+.scene[data-room="copy"] .cb3-body {
+  position: absolute; inset: 0; background: #3a444a;
+  clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);
+  box-shadow: inset -3px 0 0 rgba(0,0,0,.3);
+}
+.scene[data-room="copy"] .cb3-body::before {
+  content: ""; position: absolute; left: 34%; top: -8%; width: 24%; height: 14%;
+  border-radius: 50%; background: #b8b1a0;
+}
+.scene[data-room="copy"] .cp-desk {
+  left: 44%; top: 64%; width: 26%; height: 16%; z-index: 3;
+}
+.scene[data-room="copy"] .cd2-top {
+  position: absolute; left: 0; right: 0; top: 0; height: 22%;
+  background: #5a3a22; clip-path: polygon(3% 0, 97% 0, 100% 100%, 0 100%);
+  box-shadow: inset 0 2px 0 #7a5432;
+}
+.scene[data-room="copy"] .cd2-leg {
+  position: absolute; top: 22%; bottom: 0; width: 6%; background: #241608;
+}
+.scene[data-room="copy"] .cd2-leg.l { left: 6%; }
+.scene[data-room="copy"] .cd2-leg.r { right: 6%; }
+.scene[data-room="copy"] .cp-desk::after {
+  content: ""; position: absolute; left: -3%; right: -3%; bottom: -5%; height: 14%;
+  border-radius: 50%; background: rgba(0,0,0,.38); z-index: -1;
+}
+.scene[data-room="copy"] .cd2-paper {
+  position: absolute; left: 18%; top: -14%; width: 30%; height: 14%;
+  background: #e8e2d6; transform: rotate(-2deg);
+  box-shadow: inset 0 0 0 1px #8a8274, 2px 2px 0 rgba(0,0,0,.3);
+}
+.scene[data-room="copy"] .cd2-paper::after {
+  content: ""; position: absolute; left: 12%; right: 12%; top: 24%; height: 1px;
+  background: #8a8375; box-shadow: 0 4px 0 #8a8375, 0 8px 0 #8a8375;
+}
+
+/* ---------------- 保险库 ----------------
+   左：保险柜 / 中：封存登记台 / 右：保险箱墙
+   -------------------------------------------------- */
+
+.scene[data-room="vault"] .vv-door {
+  left: 3%; width: 8%; z-index: 2;
+}
+.scene[data-room="vault"] .vv-cab {
+  left: 18%; top: 46%; width: 22%; height: 24%; z-index: 3;
+}
+.scene[data-room="vault"] .vc2-body {
+  position: absolute; inset: 0; background: #3f4a50;
+  box-shadow: inset 0 0 0 2px #222a2e, 5px 7px 0 rgba(0,0,0,.35);
+}
+.scene[data-room="vault"] .vc2-body::before {
+  content: ""; position: absolute; left: 6%; right: 6%; top: 8%; bottom: 8%;
+  background: repeating-linear-gradient(180deg, #6b777c 0 2.2%, transparent 2.2% 33.33%);
+}
+.scene[data-room="vault"] .vc2-body::after {
+  content: ""; position: absolute; left: 44%; top: 34%; width: 12%; height: 26%;
+  background: #c9a458; border-radius: 50%;
+  box-shadow: inset 0 0 0 2px #7a5a20;
+}
+.scene[data-room="vault"] .vv-cab::before {
+  content: ""; position: absolute; left: 56%; top: 45%; width: 18%; height: 3.2%;
+  background: #c9a458; border-radius: 2px; box-shadow: inset 0 1px 0 #f0d79a;
+}
+.scene[data-room="vault"] .vv-counter {
+  left: 46%; top: 64%; width: 22%; height: 14%; z-index: 3;
+}
+.scene[data-room="vault"] .vvc-top {
+  position: absolute; left: 0; right: 0; top: 0; height: 24%;
+  background: #5a3a22; clip-path: polygon(2% 0, 98% 0, 100% 100%, 0 100%);
+  box-shadow: inset 0 2px 0 #7a5432;
+}
+.scene[data-room="vault"] .vvc-leg {
+  position: absolute; top: 24%; bottom: 0; width: 6%; background: #241608;
+}
+.scene[data-room="vault"] .vvc-leg.l { left: 6%; }
+.scene[data-room="vault"] .vvc-leg.r { right: 6%; }
+.scene[data-room="vault"] .vv-counter::after {
+  content: ""; position: absolute; left: -3%; right: -3%; bottom: -5%; height: 14%;
+  border-radius: 50%; background: rgba(0,0,0,.38); z-index: -1;
+}
+.scene[data-room="vault"] .vv-counter::before {
+  content: ""; position: absolute; left: 18%; top: -4%; width: 6%; height: 6%;
+  background: #a24a3a; transform: rotate(-8deg);
+  box-shadow: inset 0 0 0 1px #6b2a20;
+}
+.scene[data-room="vault"] .vv-book {
+  left: 58%; top: 58%; width: 8%; height: 6%; z-index: 4;
+}
+.scene[data-room="vault"] .vb2-body {
+  position: absolute; inset: 0; background: #d6d2c4;
+  box-shadow: inset 0 0 0 1px #6b6455, 2px 3px 0 rgba(0,0,0,.3);
+}
+.scene[data-room="vault"] .vb2-body::after {
+  content: ""; position: absolute; left: 10%; right: 10%; top: 24%; height: 1px;
+  background: #8a8375; box-shadow: 0 4px 0 #8a8375, 0 8px 0 #8a8375;
+}
+.scene[data-room="vault"] .vv-wall {
+  left: 70%; top: 22%; width: 18%; height: 38%; z-index: 2;
+}
+.scene[data-room="vault"] .vw-body {
+  position: absolute; inset: 0; background: #2b3338;
+  box-shadow: inset 0 0 0 2px #141a1d, 4px 6px 0 rgba(0,0,0,.35);
+}
+.scene[data-room="vault"] .vw-body::before {
+  content: ""; position: absolute; left: 10%; right: 10%; top: 12%; bottom: 12%;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 22%, #6b777c 22% 24%, transparent 24% 46%),
+    repeating-linear-gradient(180deg, transparent 0 18%, #6b777c 18% 19.2%, transparent 19.2% 38%);
+}
+.scene[data-room="vault"] .vw-body::after {
+  content: ""; position: absolute; left: 6%; right: 6%; top: 6%; bottom: 6%;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 22%, #1c2428 22% 24%, transparent 24% 46%),
+    repeating-linear-gradient(180deg, transparent 0 18%, #1c2428 18% 20%, transparent 20% 38%);
+}
+.hotbar {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px;
+  padding: 0; background: none; border: 0; overflow: visible;
+}
+.slot {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1px; width: 100%; height: 56px; padding: 0; color: #cfc7b6; background: #142025;
+  border: 1px solid rgba(255, 255, 255, 0.13); border-radius: 3px; cursor: pointer; transition: 0.15s;
+}
+.slot:hover {
+  background: #1b2c33; border-color: rgba(217, 164, 65, 0.5);
+}
+.slot.on {
+  background: rgba(217, 164, 65, 0.14); border-color: var(--brass);
+  box-shadow: 0 0 0 1px rgba(217, 164, 65, 0.45), 0 0 18px rgba(217, 164, 65, 0.28);
+}
+.slot-glyph {
+  font-family: "Songti SC", "STSong", "SimSun", serif; font-size: 17px; line-height: 1; color: var(--brass);
+}
+.slot-name {
+  font-size: 9px; letter-spacing: 0.5px; color: #9a958a;
+}
+.hotbar-tip {
+  grid-column: 1 / -1; max-width: none; padding: 2px 1px 0; font-size: 10px; line-height: 1.65; color: var(--muted);
+}
+.hotbar-empty {
+  grid-column: 1 / -1; padding: 0 2px; font-size: 11px; color: #4d4a44;
+}
+.scene.equipped .hot {
+  cursor: crosshair;
+}
+
+/* ---------------- 人物 ---------------- */
+
+.actor {
+  position: absolute; height: 25%; aspect-ratio: 0.45; z-index: 10; transform-origin: 50% 100%;
+  transform: translate(-50%, -100%); pointer-events: none; will-change: left, top, transform;
+  transition: opacity 0.25s ease;
+}
+.actor.talkable {
+  pointer-events: auto; cursor: pointer;
+}
+.actor.talkable:hover .actor-svg {
+  filter: brightness(1.15) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55));
+}
+
+/* 还没选身份时，人物不该出现在房间里 */
+
+.scene.actors-hidden .actor {
+  opacity: 0;
+}
+
+/* 落地阴影：纵深感一半靠它 */
+
+.actor-shadow {
+  position: absolute; left: 50%; bottom: -1.5%; width: 88%; height: 5.5%; transform: translateX(-50%);
+  background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.26) 46%, transparent 72%);
+  filter: blur(1.5px); pointer-events: none;
+}
+.actor-flip {
+  position: absolute; inset: 0; transform: scaleX(var(--dir, 1)); transition: transform 0.16s;
+}
+.actor.face-left {
+  --dir: -1;
+}
+.actor.face-right {
+  --dir: 1;
+}
+.actor-name {
+  position: absolute; left: 50%; top: -17px; transform: translateX(-50%); padding: 1px 7px; font-size: 10px;
+  letter-spacing: 1px; white-space: nowrap; color: #cfc7b6; background: rgba(6, 10, 12, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.1); border-left: 2px solid var(--name-tint, #888);
+  border-radius: 2px; pointer-events: none;
+}
+.role-a .actor-name {
+  color: #e0b562; border-color: rgba(217, 164, 65, 0.3); border-left-color: var(--name-tint, #d9a441);
+}
+.role-b .actor-name {
+  color: #9fc6d8; border-color: rgba(159, 198, 216, 0.28); border-left-color: var(--name-tint, #9fc6d8);
+}
+
+/* 物件特写 */
+
+.bottle.held {
+  transform: translateY(-22px) rotate(-14deg) scale(1.12);
+  transition: transform 0.45s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+.hot.glinting {
+  animation: glintPulse 0.95s ease-in-out 2;
+}
+
+@keyframes glintPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(217, 164, 65, 0); }
+  50% { box-shadow: 0 0 30px 8px rgba(217, 164, 65, 0.55); }
+}
+
+.log-label {
+  flex: 0 0 auto; font-size: 11px; letter-spacing: 3px; color: var(--brass-dim); writing-mode: horizontal-tb;
+  padding-top: 2px;
+}
+#log-list {
+  max-height: none; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent; flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none;
+  display: flex; flex-direction: column; justify-content: flex-start; gap: 3px;
+}
+#log-list li {
+  font-size: 12px; color: #a8a294; line-height: 1.45; animation: fadein 0.35s;
+}
+#log-list li b {
+  color: #e6d9b8; font-weight: 500;
+}
+#log-list li.mine b {
+  color: var(--brass);
+}
+#log-list li.peer b {
+  color: var(--moon);
+}
+#log-list li.got b {
+  color: var(--green);
+}
+
+@keyframes fadein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* ---------------- 弹层 ---------------- */
+
+.overlay {
+  position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center;
+  padding: 24px; background: rgba(4, 8, 9, 0.84); backdrop-filter: blur(6px);
+}
+.overlay.open {
+  display: flex; animation: fadein 0.2s;
+}
+.panel {
+  position: relative; width: min(880px, 100%); max-height: 100%; overflow: auto; padding: 26px 28px;
+  background: linear-gradient(180deg, #131f23, #0d1619); border: 1px solid var(--line); border-radius: 4px;
+  box-shadow: 0 40px 100px rgba(0, 0, 0, 0.8);
+}
+.panel-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px;
+  padding-bottom: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+.panel-head h2 {
+  margin: 0; font-family: "Songti SC", "STSong", "SimSun", serif; font-size: 19px; font-weight: 500;
+  letter-spacing: 4px; color: #eddfbe;
+}
+.panel-head-right {
+  display: flex; align-items: center; gap: 14px;
+}
+.muted {
+  font-size: 11px; color: var(--muted);
+}
+.close {
+  background: none; border: none; color: var(--muted); cursor: pointer; font-size: 13px;
+}
+.close:hover {
+  color: var(--paper);
+}
+
+/* 开始 */
+
+.panel-start {
+  width: min(620px, 100%); text-align: center;
+}
+.kicker {
+  font-size: 11px; letter-spacing: 5px; color: var(--brass-dim); text-transform: uppercase;
+}
+.panel-start h1 {
+  margin: 10px 0 6px; font-family: "Songti SC", "STSong", "SimSun", serif; font-size: 40px; font-weight: 400;
+  letter-spacing: 14px; text-indent: 14px; color: #f2e4c2;
+}
+.lead {
+  margin: 0 0 22px; font-size: 13px; color: #a8a294; line-height: 1.7;
+}
+.lobby {
+  margin: 0 0 18px;
+}
+.wake {
+  margin: 0 0 14px; padding: 8px 12px; font-size: 12px; color: #e8d9a8; background: rgba(217, 164, 65, 0.1);
+  border-left: 2px solid rgba(217, 164, 65, 0.6); border-radius: 2px;
+}
+.lobby-row {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--muted);
+}
+.lobby-or {
+  color: #5f5a50;
+}
+.lobby-hint {
+  margin: 8px 0 0; font-size: 11px; color: #6f6a60; line-height: 1.7;
+}
+.btn-ghost {
+  padding: 7px 14px; font-size: 12px; color: var(--paper); background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 3px; cursor: pointer; transition: 0.15s;
+}
+.btn-ghost:hover {
+  border-color: rgba(217, 164, 65, 0.7); color: #f0e4c8;
+}
+.code-input {
+  width: 96px; padding: 7px 10px; font-family: inherit; font-size: 13px; letter-spacing: 3px;
+  text-transform: uppercase; color: var(--paper); background: #101b20;
+  border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 3px; outline: none;
+}
+.code-input:focus {
+  border-color: rgba(217, 164, 65, 0.6);
+}
+.room-code {
+  color: #f0e4c8; letter-spacing: 3px; font-size: 15px;
+}
+.meta {
+  margin: 0 0 18px; font-size: 11px; letter-spacing: 2px; color: #6f6a60;
+}
+.roles {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px;
+}
+.role-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 16px 18px;
+  text-align: left; background: #142126; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 3px;
+  cursor: pointer; transition: 0.18s; color: var(--paper);
+}
+.role-card:hover {
+  background: #1a2b31; border-color: rgba(217, 164, 65, 0.5); transform: translateY(-2px);
+}
+.role-letter {
+  font-family: "Songti SC", "STSong", "SimSun", serif; font-size: 26px; color: var(--brass); line-height: 1;
+}
+.role-name {
+  font-size: 13px; letter-spacing: 2px;
+}
+.role-desc {
+  font-size: 11px; color: var(--muted); line-height: 1.6;
+}
+.start-progress {
+  margin: -4px 0 14px; padding: 8px 12px; font-size: 11px; line-height: 1.7; text-align: left;
+  color: #c9b48a; background: rgba(217, 164, 65, 0.07);
+  border-left: 2px solid rgba(217, 164, 65, 0.55); border-radius: 2px;
+}
+.start-progress b {
+  color: #f0d79a; font-weight: normal;
+}
+.start-tools {
+  display: flex; justify-content: center; gap: 10px; margin: -8px 0 16px;
+}
+.controls {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07); font-size: 12px; color: #a8a294; text-align: left;
+}
+.controls kbd {
+  margin: 0 6px 0 0; color: var(--brass); border-color: rgba(217, 164, 65, 0.3);
+}
+.warn {
+  min-height: 18px; margin: 12px 0 0; font-size: 12px; color: var(--red);
+}
+
+/* 剧情引入 */
+
+.panel-intro {
+  width: min(900px, 100%); padding: 0; overflow: hidden;
+  background: linear-gradient(180deg, #122026, #0a1417 72%);
+}
+.intro-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 16px 24px; border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+.intro-file {
+  font-size: 9px; letter-spacing: 4px; color: #8a6a26;
+}
+.intro-stage {
+  display: grid; grid-template-columns: 104px 1fr; min-height: 402px;
+}
+.intro-index {
+  position: relative; padding: 38px 0 0 24px;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  background: linear-gradient(180deg, rgba(217, 164, 65, 0.035), transparent 60%);
+}
+.intro-index span#intro-num {
+  display: block; font-family: "Songti SC", "STSong", "SimSun", serif;
+  font-size: 68px; line-height: 0.9; letter-spacing: -3px; color: rgba(217, 164, 65, 0.30);
+}
+.intro-index i {
+  display: block; width: 30px; height: 1px; margin: 22px 0 10px 4px;
+  background: rgba(217, 164, 65, 0.45);
+}
+.intro-index-label {
+  font-size: 9px; letter-spacing: 3px; color: #5f5a50;
+}
+.intro-copy {
+  padding: 40px 48px 32px 42px;
+  animation: intro-in 0.45s ease both;
+}
+@keyframes intro-in {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: none; }
+}
+.intro-kicker {
+  font-size: 10px; line-height: 1.6; letter-spacing: 3px; color: #8a6a26;
+}
+.intro-copy h2 {
+  margin: 10px 0 20px; font-family: "Songti SC", "STSong", "SimSun", serif;
+  font-size: 38px; font-weight: normal; letter-spacing: 6px; color: #f2e4c2;
+}
+.intro-body {
+  max-width: 640px; font-size: 13px; line-height: 2.05; color: #b8b1a3;
+}
+.intro-body p {
+  margin: 0 0 13px;
+}
+.intro-body .quote {
+  margin: 18px 0 0; padding: 8px 0 8px 14px; font-size: 14px; color: #d7c49a;
+  border-left: 2px solid rgba(217, 164, 65, 0.55);
+}
+.intro-body .quote span {
+  display: block; margin-top: 2px; font-size: 11px; letter-spacing: 1px; color: #746b5c;
+}
+.intro-body .note {
+  margin-top: 16px; font-size: 11px; color: #6f6a60;
+}
+.intro-role-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0;
+}
+.intro-role {
+  padding: 12px 14px; background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 3px;
+}
+.intro-role.active {
+  border-color: rgba(217, 164, 65, 0.55); background: rgba(217, 164, 65, 0.08);
+}
+.intro-role .who {
+  font-size: 9px; letter-spacing: 2px; color: #8a6a26;
+}
+.intro-role .name {
+  margin: 4px 0 6px; font-family: "Songti SC", "STSong", "SimSun", serif;
+  font-size: 19px; letter-spacing: 2px; color: #efe3c8;
+}
+.intro-role .why {
+  margin-bottom: 8px; font-size: 10px; line-height: 1.75; color: #8f887b;
+}
+.intro-role .ability {
+  font-size: 11px; line-height: 1.8; color: #a8a294;
+}
+.intro-role .ability b {
+  color: #d9c49a; font-weight: normal;
+}
+.intro-flow {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0;
+}
+.intro-flow div {
+  padding: 10px 12px; background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 3px;
+}
+.intro-flow span {
+  display: block; font-size: 9px; letter-spacing: 2px; color: var(--brass-dim);
+}
+.intro-flow b {
+  display: block; margin: 4px 0 3px; font-size: 13px; font-weight: normal; color: #efe3c8;
+}
+.intro-flow small {
+  font-size: 10px; line-height: 1.65; color: #8f887b;
+}
+.intro-foot {
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px 24px; border-top: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(0, 0, 0, 0.12);
+}
+.intro-dots {
+  display: flex; gap: 5px;
+}
+.intro-dot {
+  width: 18px; height: 2px; background: rgba(255, 255, 255, 0.14);
+  border: 0; padding: 0; cursor: pointer; transition: background 0.2s;
+}
+.intro-dot.on {
+  background: var(--brass);
+}
+.intro-foot-note {
+  font-size: 10px; letter-spacing: 1px; color: #5f5a50;
+}
+.intro-btns {
+  display: flex; gap: 8px; margin-left: auto;
+}
+.intro-btns .btn:disabled {
+  opacity: 0.4; cursor: default;
+}
+
+/* 证据板 */
+
+.panel-board {
+  width: min(1180px, 100%);
+}
+.board-body {
+  display: grid; grid-template-columns: 1fr 280px; gap: 20px;
+}
+.board-cols {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px;
+}
+.col {
+  min-height: 120px;
+}
+.col-head {
+  margin-bottom: 8px; padding-bottom: 5px; font-size: 10px; letter-spacing: 3px; color: var(--muted);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.col-empty {
+  font-size: 11px; color: #4d4a44; padding: 8px 0;
+}
+.card .card-name {
+  display: block; font-size: 13px; color: #f0e4c8; margin-bottom: 2px;
+}
+.card .card-desc {
+  color: #8f8a7f; font-size: 11px;
+}
+.card.k-object {
+  border-left-color: var(--moon);
+}
+.card.k-trace {
+  border-left-color: var(--green);
+}
+.card.k-negative {
+  border-left-color: var(--purple);
+}
+.card.k-conflict {
+  border-left-color: var(--red);
+}
+.conclude {
+  padding: 14px; background: #0c1518; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 3px;
+}
+.conclude h3 {
+  margin: 0 0 4px; font-size: 13px; letter-spacing: 3px; color: #eddfbe; font-weight: 500;
+}
+.conclude .sub {
+  margin: 0 0 12px; font-size: 11px; color: var(--muted); line-height: 1.6;
+}
+.req {
+  display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 12px; color: #9a958a;
+}
+.req .dot {
+  width: 12px; height: 12px; flex: 0 0 auto; border-radius: 50%; border: 1px solid #4a4a44;
+}
+.req.done .dot {
+  background: var(--green); border-color: var(--green); box-shadow: 0 0 8px rgba(183, 211, 168, 0.5);
+}
+.req.done {
+  color: #cfd9c4;
+}
+.peer-req {
+  margin-top: 12px; padding-top: 12px; border-top: 1px dashed rgba(255, 255, 255, 0.1);
+}
+.peer-req .state {
+  font-size: 12px; color: var(--muted);
+}
+.peer-req .state.ready {
+  color: var(--brass);
+}
+#btn-submit {
+  width: 100%; margin-top: 14px; padding: 10px; font-size: 13px; letter-spacing: 3px;
+}
+.submit-note {
+  margin-top: 8px; font-size: 11px; line-height: 1.6; color: var(--muted); min-height: 32px;
+}
+
+/* 询问 */
+
+.panel-ask {
+  width: min(620px, 100%);
+}
+.ask-sub {
+  margin: -6px 0 16px; font-size: 12px; color: var(--muted);
+}
+.qlist {
+  display: flex; flex-direction: column; gap: 8px;
+}
+.qcard {
+  padding: 12px 14px; text-align: left; font-size: 13px; color: var(--paper); background: #142126;
+  border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 3px; cursor: pointer; transition: 0.15s;
+}
+.qcard:hover:not(:disabled) {
+  background: #1b2b31; border-color: rgba(217, 164, 65, 0.4);
+}
+.qcard:disabled {
+  cursor: default;
+}
+.qcard.asked {
+  opacity: 0.55;
+}
+.qcard.locked {
+  opacity: 0.4;
+}
+.qcard .q-topic::before {
+  content: "「"; color: var(--brass-dim);
+}
+.qcard .q-topic::after {
+  content: "」"; color: var(--brass-dim);
+}
+.qcard .q-note {
+  display: block; margin-top: 4px; font-size: 11px; color: var(--muted);
+}
+.q-locked {
+  margin-top: 14px; font-size: 11px; letter-spacing: 1px; color: #8a8274; text-align: center;
+}
+.answer {
+  margin-top: 14px; padding: 14px 16px; background: rgba(217, 164, 65, 0.05);
+  border: 1px solid rgba(217, 164, 65, 0.25); border-radius: 3px; animation: fadein 0.25s;
+}
+.answer-quote {
+  font-family: "Songti SC", "STSong", "SimSun", serif; font-size: 15px; line-height: 1.8; color: #efe3c6;
+}
+.answer-key {
+  margin-top: 8px; font-size: 12px; color: var(--muted);
+}
+.answer-key b {
+  color: var(--brass); font-weight: 500;
+}
+
+/* 细看：一张"取证照片"+文字，图在上字在下 */
+
+.panel-zoom {
+  width: min(620px, 100%);
+}
+.zoom-body {
+  display: flex; flex-direction: column; gap: 16px;
+}
+.photo {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 6px; width: 100%; height: 136px; border-radius: 3px; border: 1px solid rgba(217, 164, 65, 0.28);
+  background: radial-gradient(ellipse at 50% 38%, #182428, #080d0f 78%);
+  box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.9);
+}
+.photo-icon {
+  line-height: 0;
+}
+.photo-cap {
+  padding: 3px 12px 0; font-size: 10px; letter-spacing: 3px; color: var(--muted);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.card-icon {
+  flex: 0 0 auto; margin-top: 1px; line-height: 0;
+}
+.card-icon.k-keyword, .photo-icon.k-keyword {
+  color: var(--brass);
+}
+.card-icon.k-object, .photo-icon.k-object {
+  color: var(--moon);
+}
+.card-icon.k-trace, .photo-icon.k-trace {
+  color: var(--green);
+}
+.card-icon.k-negative, .photo-icon.k-negative {
+  color: var(--purple);
+}
+.card-icon.k-conflict, .photo-icon.k-conflict {
+  color: var(--red);
+}
+.zoom-text p {
+  margin: 0 0 10px; font-size: 13px; line-height: 1.8; color: #cfc8b8;
+}
+.zoom-key {
+  font-size: 12px; line-height: 1.7; color: var(--muted);
+}
+.card {
+  margin-bottom: 6px; padding: 8px 10px; font-size: 12px; line-height: 1.55; color: #d8d1c2;
+  background: #172428; border-left: 2px solid var(--brass); border-radius: 2px; display: flex; gap: 8px;
+  align-items: flex-start;
+}
+.card-body {
+  flex: 1; min-width: 0;
+}
+
+/* 结局 */
+
+.panel-end {
+  width: min(620px, 100%); text-align: center;
+}
+.panel-end h1 {
+  margin: 10px 0 18px; font-family: "Songti SC", "STSong", "SimSun", serif; font-size: 30px; font-weight: 400;
+  letter-spacing: 8px; color: #f2e4c2;
+}
+.solution {
+  margin: 0 0 22px; padding: 18px; text-align: left; font-family: "Songti SC", "STSong", "SimSun", serif;
+  font-size: 13px; line-height: 2; color: #cfc8b8; white-space: pre-wrap; background: rgba(0, 0, 0, 0.3);
+  border-left: 2px solid var(--brass);
+}
+#btn-restart {
+  padding: 10px 26px;
+}
+
+/* Toast */
+
+#toasts {
+  position: fixed; right: 318px; bottom: 16px; z-index: 60; display: flex; flex-direction: column; gap: 8px;
+  pointer-events: none;
+}
+.toast {
+  padding: 9px 14px; font-size: 12px; color: #e4dcc8; background: rgba(16, 26, 29, 0.96);
+  border: 1px solid rgba(217, 164, 65, 0.3); border-left: 3px solid var(--brass); border-radius: 3px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); animation: toastin 0.25s; max-width: 320px;
+}
+.toast.peer {
+  border-left-color: var(--moon);
+}
+.toast.bad {
+  border-left-color: var(--red);
+}
+.toast.look {
+  max-width: 460px; padding: 11px 15px; line-height: 1.7; font-size: 12.5px; color: #cfc7b6;
+  white-space: pre-wrap; border-left-color: var(--brass-dim);
+}
+
+@keyframes toastin { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: none; } }
+
+.build-tag {
+  margin-top: 2px; font-size: 9px; letter-spacing: 1px; color: #4f4a42;
+  font-family: ui-monospace, Consolas, monospace;
+}
+#fatal {
+  position: fixed; left: 0; right: 0; top: 0; z-index: 99999; padding: 10px 16px;
+  font-family: ui-monospace, Consolas, monospace; font-size: 12px; line-height: 1.6; color: #ffd9d4;
+  background: rgba(120, 24, 18, 0.96); border-bottom: 1px solid #ff6a5a; white-space: pre-wrap;
+}
+
+/* 统一光照：左上方来光，右下有影 */
+
+.scene[data-room="office"] .o-desk .d-top {
+  position: absolute; left: 0; right: 0; top: 0; height: 22%; border-radius: 2px;
+  clip-path: polygon(3% 0, 97% 0, 100% 100%, 0 100%); background: #6a4526;
+  box-shadow: inset 0 3px 0 rgba(255, 214, 160, 0.28), inset -4px 0 0 rgba(0, 0, 0, 0.22);
+}
+.scene[data-room="office"] .o-desk .d-apron {
+  position: absolute; left: 1%; right: 1%; top: 22%; height: 11%; background: #3a2413;
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 214, 160, 0.12);
+}
+.scene[data-room="office"] .o-desk .d-leg {
+  position: absolute; top: 22%; bottom: 0; width: 6%; background: #1d1207;
+  box-shadow: inset -2px 0 0 rgba(255, 255, 255, 0.06), 2px 0 0 rgba(0, 0, 0, 0.35);
+}
+.scene[data-room="office"] .o-desk::after {
+  content: ""; position: absolute; left: -4%; right: -4%; bottom: -7%; height: 16%; border-radius: 50%;
+  background: rgba(0, 0, 0, 0.42); filter: blur(3px); z-index: -1;
+}
+.scene[data-room="office"] .o-desk .d-kb {
+  position: absolute; left: 34%; top: 12%; width: 26%; height: 5%; transform: skewX(-14deg);
+  background: #1b2126; box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.08), 2px 3px 0 rgba(0, 0, 0, 0.4);
+}
+.scene[data-room="office"] .o-chair .ch-back {
+  position: absolute; left: 18%; top: 0; width: 64%; height: 62%; background: #2b3138;
+  box-shadow: inset 3px 0 0 rgba(255, 255, 255, 0.07), inset -4px 0 0 rgba(0, 0, 0, 0.35);
+  border-radius: 18% 18% 4% 4%;
+}
+.scene[data-room="office"] .o-chair .ch-seat {
+  position: absolute; left: 8%; bottom: 22%; width: 84%; height: 18%; background: #232930;
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.06), 0 4px 0 #14181c, 0 8px 10px rgba(0, 0, 0, 0.4);
+  border-radius: 14% 14% 10% 10%;
+}
+.scene[data-room="office"] .o-chair::after {
+  content: ""; position: absolute; left: 4%; right: 4%; bottom: -6%; height: 12%; border-radius: 50%;
+  background: rgba(0, 0, 0, 0.38); z-index: -1;
+}
+.scene[data-room="office"] .o-monitor .m-screen {
+  background: #0e2226; border-radius: 3px;
+  box-shadow: inset 0 0 0 3px #1b2b30, inset 10px 10px 30px rgba(120, 190, 190, 0.12),
+    0 6px 12px rgba(0, 0, 0, 0.45);
+}
+.scene[data-room="office"] .o-monitor .m-stand {
+  background: #141a1d; box-shadow: inset 2px 0 0 rgba(255, 255, 255, 0.06);
+}
+.scene[data-room="office"] .o-monitor .m-stand::after {
+  content: ""; position: absolute; left: -60%; right: -60%; bottom: -6px; height: 6px; background: #0d1113;
+  border-radius: 40%; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
+}
+.scene[data-room="office"] .o-bin .b-body {
+  background: linear-gradient(180deg, #39414a 0%, #2a3038 100%);
+  clip-path: polygon(12% 0, 88% 0, 100% 100%, 0 100%);
+  box-shadow: inset -4px 0 0 rgba(0, 0, 0, 0.35), inset 4px 0 0 rgba(255, 255, 255, 0.05);
+}
+.scene[data-room="office"] .o-bin::before {
+  content: ""; position: absolute; left: 8%; right: 8%; top: -6%; height: 10%; background: #4a535d;
+  border-radius: 50%;
+}
+.scene[data-room="office"] .o-bin::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -8%; height: 14%; border-radius: 50%;
+  background: rgba(0, 0, 0, 0.35); z-index: -1;
+}
+.scene[data-room="office"] .o-door::before {
+  content: ""; position: absolute; left: 14%; right: 14%; top: 10%; height: 38%; background: #332416;
+  box-shadow: inset 0 0 0 2px #241708;
+}
+.scene[data-room="office"] .o-door::after {
+  aspect-ratio: 1; content: ""; position: absolute; right: 12%; top: 52%; width: 6%; height: 3%;
+  background: #c9a458; border-radius: 40%; box-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
+}
+.scene[data-room="office"] .o-paper .p-block {
+  position: absolute; inset: 0; border-radius: 1px; background: #c2964a;
+  box-shadow: inset 0 3px 0 rgba(255, 240, 200, 0.5), inset -3px 0 0 rgba(0, 0, 0, 0.3),
+    3px 4px 0 rgba(0, 0, 0, 0.35);
+}
+.actor-svg {
+  display: block; width: 100%; height: 100%; overflow: visible; transition: filter 0.15s;
+  filter: drop-shadow(3px 5px 5px rgba(0, 0, 0, 0.5));
+}
+
+/* 背面状态：弯腰取物/验尸时脸朝里 */
+
+.actor .backhead {
+  opacity: 0; transition: opacity 0.12s;
+}
+.actor.away .face {
+  opacity: 0;
+}
+.actor.away .backhead {
+  opacity: 1;
+}
+.actor.away .acc-glasses,
+.actor.away .acc-tie {
+  display: none;
+}
+.scene[data-room="office"] .o-cam {
+  z-index: 6; left: 84%; top: 11%; width: 8%; height: 7%;
+}
+
+/* ================= 序章办公室 · 重新布局 =================
+   左：尸体（门边地面） 中：办公桌 + 椅背 右：两名调查者 + 保安
+   纵深：墙脚 60% → 人物脚底 90%
+   ========================================================= */
+
+.scene[data-room="office"] .o-body {
+  z-index: 3; left: 15%; top: 77%; width: 24%; height: 6.5%;
+}
+.scene[data-room="office"] .o-body::after {
+  content: ""; position: absolute; z-index: -1; border-radius: 50%; background: rgba(0, 0, 0, 0.4); left: 6%;
+  right: 6%; bottom: -12%; height: 20%;
+}
+.scene[data-room="office"] .o-desk {
+  z-index: 4; left: 38%; top: 70%; width: 34%; height: 18%;
+}
+.scene[data-room="office"] .o-chair {
+  left: 50%; top: 59%; width: 9%; height: 26%; z-index: 3;
+}
+.scene[data-room="office"] .o-monitor {
+  z-index: 5; left: 52%; top: 55%; width: 10%; height: 13%;
+}
+.scene[data-room="office"] .o-paper {
+  z-index: 6; left: 70%; top: 66%; width: 2.6%; height: 3%;
+}
+.scene[data-room="office"] .o-bin {
+  z-index: 4; left: 78%; top: 78.5%; width: 4.6%; height: 8.5%;
+}
+.scene[data-room="office"] .o-door {
+  z-index: 2; border-radius: 2px; background: #2b1e13;
+  box-shadow: inset 0 0 0 3px #4a3626, inset -10px 0 0 rgba(0, 0, 0, 0.35),
+    inset 10px 0 0 rgba(255, 220, 170, 0.06);
+  left: 3%; top: 20%; width: 10%; height: 40%;
+}
+.room-photo {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1;
+  pointer-events: none;
+}
+
+/* ================= 茶水间 · 重建 ================= */
+
+.scene[data-room="pantry"] .pn-door {
+  left: 3%; top: 22%; width: 9%; height: 38%; background: #2b1e13; box-shadow: inset 0 0 0 2px #4a3626;
+  z-index: 2;
+}
+.scene[data-room="pantry"] .pn-counter {
+  left: 20%; top: 66%; width: 56%; height: 20%; z-index: 3;
+}
+.scene[data-room="pantry"] .pc-top {
+  position: absolute; left: 0; right: 0; top: 0; height: 16%; background: #6f7580;
+  clip-path: polygon(2% 0, 98% 0, 100% 100%, 0 100%); box-shadow: inset 0 2px 0 rgba(255,255,255,.25);
+}
+.scene[data-room="pantry"] .pc-front {
+  position: absolute; left: 1%; right: 1%; top: 16%; bottom: 0;
+  background: linear-gradient(180deg, #3a4048 0%, #262b31 100%); box-shadow: inset -6px 0 12px rgba(0,0,0,.5);
+}
+.scene[data-room="pantry"] .pn-machine {
+  left: 24%; top: 52%; width: 12%; height: 14%; z-index: 4;
+}
+.scene[data-room="pantry"] .pm-body {
+  position: absolute; inset: 0; background: linear-gradient(180deg, #3c444c 0%, #22282e 100%);
+  border-radius: 3px 3px 2px 2px;
+  box-shadow: inset 2px 0 0 rgba(255,255,255,.10), inset -3px 0 0 rgba(0,0,0,.45), 3px 4px 8px rgba(0,0,0,.45);
+}
+.scene[data-room="pantry"] .pm-head {
+  position: absolute; left: 14%; right: 14%; top: 8%; height: 26%; background: #151a1e; border-radius: 2px;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.08);
+}
+.scene[data-room="pantry"] .pm-tray {
+  position: absolute; left: 18%; right: 18%; bottom: 22%; height: 8%; background: #0f1417;
+}
+.scene[data-room="pantry"] .pm-cup {
+  position: absolute; left: 40%; bottom: 30%; width: 20%; height: 16%; background: #e8e2d6;
+  border-radius: 1px 1px 3px 3px; box-shadow: inset -2px 0 0 rgba(0,0,0,.18);
+}
+.scene[data-room="pantry"] .pn-shelf {
+  left: 44%; top: 48%; width: 16%; height: 20%; z-index: 4;
+}
+.scene[data-room="pantry"] .ps-frame {
+  position: absolute; inset: 0; background: #4a3a2a; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  box-shadow: inset 0 0 0 3px #2c2118, inset -4px 0 0 rgba(0,0,0,.4);
+}
+.scene[data-room="pantry"] .ps-gap {
+  position: absolute; left: 60%; top: 16%; width: 12%; height: 26%; background: #241a10;
+}
+.scene[data-room="pantry"] .pn-fridge {
+  left: 68%; top: 50%; width: 12%; height: 18%; z-index: 4;
+}
+.scene[data-room="pantry"] .pf-body {
+  position: absolute; inset: 0; background: linear-gradient(180deg, #c8d0d4 0%, #9aa4aa 100%);
+  border-radius: 2px;
+  box-shadow: inset 2px 0 0 rgba(255,255,255,.5), inset -4px 0 0 rgba(0,0,0,.28), 3px 5px 10px rgba(0,0,0,.45);
+}
+.scene[data-room="pantry"] .pf-seam {
+  position: absolute; left: 6%; right: 6%; top: 42%; height: 2px; background: rgba(0,0,0,.35);
+}
+.scene[data-room="pantry"] .pf-handle {
+  position: absolute; left: 10%; top: 20%; width: 3%; height: 18%; background: #6b7378; border-radius: 2px;
+}
+
+/* 解剖台：不锈钢台面 + 卷边 + 排水孔 + 立柱 + 轮子 */
+
+.scene[data-room="morgue"] .m-table {
+  z-index: 3; left: 28%; top: 57%; width: 46%; height: 26%;
+}
+.scene[data-room="morgue"] .mt-top {
+  position: absolute; left: 0; right: 0; top: 0; height: 13%;
+  background: linear-gradient(180deg, #b9c4c8 0%, #7e888d 55%, #5c666b 100%); border-radius: 3px;
+  box-shadow: inset 0 3px 0 rgba(255,255,255,.55), inset 0 -3px 0 rgba(0,0,0,.35),
+              0 4px 10px rgba(0,0,0,.5);
+}
+.scene[data-room="morgue"] .mt-top::after {
+  content: ""; position: absolute; left: 46%; top: 34%; width: 8%; height: 30%; background: #39434a;
+  border-radius: 50%; box-shadow: inset 0 1px 0 rgba(255,255,255,.3);
+}
+.scene[data-room="morgue"] .mt-base {
+  position: absolute; bottom: 0; left: 16%; right: 16%; top: 13%;
+  background: linear-gradient(180deg, #6a7479 0%, #495257 60%, #333b40 100%);
+  box-shadow: inset -5px 0 10px rgba(0,0,0,.45), inset 5px 0 0 rgba(255,255,255,.10);
+}
+.scene[data-room="morgue"] .mt-base::before {
+  content: ""; position: absolute; left: 4%; bottom: 4%; width: 16%; height: 9%;
+  background: #1b2126; border-radius: 50%;
+}
+.scene[data-room="morgue"] .mt-base::after {
+  content: ""; position: absolute; right: 4%; bottom: 4%; width: 16%; height: 9%;
+  background: #1b2126; border-radius: 50%;
+}
+
+/* 器械台：托盘 + 器械 */
+
+.scene[data-room="morgue"] .m-tray {
+  z-index: 4; left: 17%; top: 62%; width: 12%; height: 12%;
+}
+.scene[data-room="morgue"] .mtr-body {
+  position: absolute; inset: 0; background: linear-gradient(180deg, #9aa5aa 0%, #6a7479 100%);
+  border-radius: 2px; box-shadow: inset 0 2px 0 rgba(255,255,255,.45), 2px 4px 8px rgba(0,0,0,.45);
+}
+.scene[data-room="morgue"] .mtr-body::before {
+  content: ""; position: absolute; left: 10%; top: 18%; width: 42%; height: 7%; background: #cfd6d8;
+  border-radius: 40%; box-shadow: 0 6px 0 -1px #cfd6d8, 0 12px 0 -1px #b9c2c6;
+}
+.scene[data-room="morgue"] .mtr-body::after {
+  content: ""; position: absolute; right: 12%; top: 22%; width: 22%; height: 6%; background: #8f9a9f;
+  border-radius: 40%; box-shadow: 0 8px 0 -1px #8f9a9f;
+}
+
+/* 记录板：夹板 + 夹子 + 横线 */
+
+.scene[data-room="morgue"] .mn-body {
+  position: absolute; inset: 0; background: linear-gradient(180deg, #e3ddcd 0%, #cfc7b0 100%);
+  box-shadow: inset 0 0 0 2px #6b6455, 3px 5px 10px rgba(0,0,0,.4); border-radius: 2px;
+}
+.scene[data-room="morgue"] .mn-body::before {
+  content: ""; position: absolute; left: 30%; top: -6%; width: 40%; height: 10%; background: #7a8388;
+  border-radius: 2px; box-shadow: 0 1px 0 rgba(255,255,255,.4);
+}
+.scene[data-room="morgue"] .mn-body::after {
+  content: ""; position: absolute; left: 12%; right: 12%; top: 26%; height: 2px; background: #8a8375;
+  box-shadow: 0 8px 0 #8a8375, 0 16px 0 #8a8375, 0 24px 0 #8a8375, 0 32px 0 #8a8375;
+}
+
+/* 外卖袋：牛皮纸袋 + 折口 + 提手 */
+
+.scene[data-room="morgue"] .mb-body {
+  position: absolute; inset: 0; border-radius: 3px 3px 6px 6px;
+  background: linear-gradient(180deg, #d8c49a 0%, #b79f74 100%);
+  box-shadow: inset 2px 0 0 rgba(255,255,255,.35), inset -3px 0 0 rgba(0,0,0,.22), 2px 4px 8px rgba(0,0,0,.4);
+}
+.scene[data-room="morgue"] .mb-body::before {
+  content: ""; position: absolute; left: 8%; right: 8%; top: 8%; height: 14%; background: rgba(0,0,0,.16);
+}
+.scene[data-room="morgue"] .mb-body::after {
+  content: ""; position: absolute; left: 26%; top: -18%; width: 48%; height: 22%; border: 2px solid #9c855f;
+  border-bottom: none; border-radius: 8px 8px 0 0;
+}
+
+/* 门禁打印件：一叠纸 */
+
+.scene[data-room="morgue"] .mg-body {
+  position: absolute; inset: 0; background: #eef1ee;
+  box-shadow: inset 0 0 0 1px #a8b0ad, 1px 2px 0 #d8ddda, 2px 4px 0 #c2c8c5, 3px 6px 8px rgba(0,0,0,.35);
+}
+.scene[data-room="morgue"] .mg-body::after {
+  content: ""; position: absolute; left: 14%; right: 14%; top: 18%; height: 2px; background: #b8c0bd;
+  box-shadow: 0 8px 0 #b8c0bd, 0 16px 0 #b8c0bd, 0 24px 0 #b8c0bd;
+}
+.obj[class*="door"]::before {
+  content: ""; position: absolute; left: 14%; right: 14%; top: 12%; height: 52%;
+  background: linear-gradient(90deg, #20150c 0%, #332416 60%, #2a1c11 100%);
+  box-shadow: inset 0 0 0 2px #1b1108, inset 0 2px 0 rgba(255,220,170,.10); border-radius: 1px;
+}
+.obj[class*="door"]::after {
+  content: ""; position: absolute; right: 11%; top: 50%; width: 6%; height: 3.2%;
+  background: radial-gradient(circle at 35% 35%, #e6c37a 0 45%, #a8823c 100%); border-radius: 50%;
+  box-shadow: 0 1px 2px rgba(0,0,0,.6);
+}
+
+/* ================= 杯子架 · 真杯子 ================= */
+
+.scene[data-room="pantry"] .ps-cups {
+  background-size: 100% 100%; position: absolute; left: 7%; right: 7%; top: 22%; height: 40%; display: flex;
+  align-items: flex-end; gap: 8%; background: none;
+}
+.scene[data-room="pantry"] .ps-cups i {
+  position: relative; flex: 1 1 0; height: 82%; background: linear-gradient(180deg, #f2eee4 0%, #cfc9bb 100%);
+  border-radius: 2px 2px 3px 3px;
+  box-shadow: inset -2px 0 0 rgba(0,0,0,.18), inset 2px 0 0 rgba(255,255,255,.7);
+}
+.scene[data-room="pantry"] .ps-cups i::after {
+  content: ""; position: absolute; right: -28%; top: 26%; width: 30%; height: 34%; border: 2px solid #cfc9bb;
+  border-left: none; border-radius: 0 50% 50% 0;
+}
+.scene[data-room="pantry"] .ps-cups i:nth-child(4) {
+  visibility: hidden;
+}
+
+/* 拿得到但没标签的，补一个悬停提示 */
+
+.props-layer .hot:not(:has(.tag)):hover::before {
+  content: attr(data-h); position: absolute; left: 50%; top: -18px; transform: translateX(-50%);
+  padding: 2px 7px; font-size: 10px; color: #0d1416; background: #d9a441; border-radius: 2px;
+  white-space: nowrap; z-index: 30; pointer-events: none;
+}
+
+/* 搭档离线不再透明，只轻微降饱和 */
+
+.actor.offline {
+  opacity: 1; filter: none;
+}
+.actor.offline .actor-name::after {
+  content: "（离线）"; font-size: 9px; color: #8a8274;
+}
+/* 转场期间人物和名字一起藏起来，只留空房间 */
+.scene.scene-veiled .actor {
+  opacity: 0;
+}
+.sheet h2 {
+  font-size: 14px; letter-spacing: 2px; color: #c9a458; margin: 26px 0 12px; font-weight: normal;
+}
+.sheet-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px;
+}
+.sheet .cell {
+  border: 1px solid rgba(255,255,255,.08); border-radius: 4px; overflow: hidden; background: #101b20;
+}
+.sheet .cap {
+  padding: 6px 10px; font-size: 11px; color: #a8a294; letter-spacing: 1px;
+  border-bottom: 1px solid rgba(255,255,255,.06);
+}
+.sheet .scene {
+  position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; isolation: isolate;
+}
+.sheet .charrow {
+  display: flex; gap: 10px; flex-wrap: wrap;
+}
+.sheet .char {
+  position: relative; width: 120px; height: 240px; background: #101b20;
+  border: 1px solid rgba(255,255,255,.07); border-radius: 4px; padding-top: 18px;
+}
+.sheet .char .actor {
+  position: relative !important; left: 50% !important; top: 0 !important; height: 200px !important;
+}
+
+/* 预览页要能滚 */
+
+body.sheet {
+  background: #0b1417; padding: 24px; overflow-y: auto !important; overflow-x: hidden !important;
+  height: auto !important; min-height: 100vh;
+}
+html:has(body.sheet) {
+  overflow: auto;
+}
+
+/* ============================================================
+   通用家具组（所有房间复用，保证同一套透视与光照）
+   每个都带：顶面 + 正面 + 侧面暗部 + 落地投影
+   ============================================================ */
+
+.pk {
+  position: absolute; z-index: 3;
+}
+
+/* 铁皮档案柜：四层抽屉 + 拉手 */
+
+.pk-cabinet {
+  background: linear-gradient(90deg, #4d565c 0%, #3d464c 60%, #2b3238 100%); border-radius: 2px;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.18), inset -4px 0 0 rgba(0,0,0,.35),
+              4px 6px 12px rgba(0,0,0,.45);
+}
+.pk-cabinet::before {
+  content: ""; position: absolute; left: 8%; right: 8%; top: 6%; height: 84%;
+  background: repeating-linear-gradient(180deg,
+    rgba(255,255,255,.05) 0 22%, rgba(0,0,0,.22) 22% 23.5%, transparent 23.5% 25%);
+}
+.pk-cabinet::after {
+  content: ""; position: absolute; left: 42%; top: 12%; width: 16%; height: 2.5%; background: #8b969b;
+}
+
+/* 开架货架：横板 + 侧立柱 */
+
+.pk-shelf {
+  background: #3a444a; box-shadow: inset 0 0 0 2px #1e2529, 4px 6px 12px rgba(0,0,0,.45);
+}
+.pk-shelf::before {
+  content: ""; position: absolute; inset: 6% 6%;
+  background: repeating-linear-gradient(180deg,
+    #55626a 0 4%, transparent 4% 25%);
+}
+.pk-shelf::after {
+  content: ""; position: absolute; left: 4%; top: 4%; width: 4%; bottom: 4%; background: #59646b;
+  box-shadow: none;
+}
+
+/* 纸箱：开口 + 胶带 */
+
+.pk-box {
+  background: linear-gradient(180deg, #c0a377 0%, #9d8158 100%);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.25), inset -3px 0 0 rgba(0,0,0,.25),
+              3px 5px 10px rgba(0,0,0,.4);
+}
+.pk-box::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 12%; height: 8%; background: rgba(0,0,0,.18);
+}
+.pk-box::after {
+  content: ""; position: absolute; left: 44%; top: 0; width: 12%; height: 100%;
+  background: rgba(230,215,180,.45);
+}
+
+/* 椅子（正面）：靠背 + 坐垫 + 腿 */
+
+.pk-chair {
+  background: transparent;
+}
+.pk-chair::before {
+  content: ""; position: absolute; left: 12%; right: 12%; top: 0; height: 62%;
+  background: linear-gradient(90deg, #333a42 0%, #262c33 100%); border-radius: 22% 22% 6% 6%;
+  box-shadow: inset 2px 0 0 rgba(255,255,255,.10), inset -3px 0 0 rgba(0,0,0,.4);
+}
+.pk-chair::after {
+  content: ""; position: absolute; left: 6%; right: 6%; bottom: 22%; height: 14%; background: #1e242a;
+  border-radius: 18%; box-shadow: 0 10px 14px rgba(0,0,0,.5), inset 0 2px 0 rgba(255,255,255,.08);
+}
+
+/* 显示器：边框 + 屏幕 + 底座 */
+
+.pk-monitor::before {
+  content: ""; position: absolute; inset: 0 0 22% 0;
+  background: linear-gradient(180deg, #17282d 0%, #0e1c20 100%); border-radius: 3px;
+  box-shadow: inset 0 0 0 4px #23292e, inset 0 0 22px rgba(110,180,180,.10),
+              0 4px 10px rgba(0,0,0,.5);
+}
+.pk-monitor::after {
+  content: ""; position: absolute; left: 42%; bottom: 4%; width: 16%; height: 16%; background: #141a1d;
+  box-shadow: 0 6px 0 -3px #0d1113;
+}
+
+/* 落地台灯 */
+
+.pk-lamp::before {
+  content: ""; position: absolute; left: 46%; bottom: 0; width: 8%; height: 72%;
+  background: linear-gradient(90deg, #3a4248, #232a2f);
+}
+.pk-lamp::after {
+  content: ""; position: absolute; left: 22%; top: 0; width: 56%; height: 26%; background: #5d6a70;
+  clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%); box-shadow: 0 0 18px rgba(242,186,104,.35);
+}
+
+/* ================= 会议室 · 重做 ================= */
+
+.scene[data-room="meeting"] .mt2-window {
+  background: #223b46; box-shadow: inset 0 0 0 3px #3d2b1b, inset 0 0 40px rgba(0, 0, 0, 0.6); left: 70%;
+  top: 12%; width: 24%; height: 26%; z-index: 2;
+}
+.scene[data-room="meeting"] .mw-frame {
+  position: absolute; inset: 0; background: #3d2b1b; box-shadow: inset 0 0 0 4px #2a1d12;
+}
+.scene[data-room="meeting"] .mw-glass {
+  position: absolute; inset: 8%; background: linear-gradient(160deg, #2b4b58 0%, #16262e 60%, #0d171c 100%);
+  box-shadow: inset 0 0 40px rgba(0,0,0,.8), inset 2px 2px 0 rgba(180,220,235,.18);
+}
+.scene[data-room="meeting"] .mw-glass::after {
+  content: ""; position: absolute; left: 8%; top: 10%; width: 26%; height: 90%;
+  background: linear-gradient(180deg, rgba(190,225,240,.14), rgba(190,225,240,0)); transform: skewX(-14deg);
+}
+.scene[data-room="meeting"] .ms-stand {
+  position: absolute; left: 48%; bottom: -24%; width: 4%; height: 24%; background: #2b343a;
+}
+.scene[data-room="meeting"] .ms-face {
+  position: absolute; inset: 0; background: linear-gradient(180deg, #cfd6d2 0%, #a9b2ae 100%);
+  box-shadow: inset 0 0 0 3px #7d8682, inset 0 -6px 0 rgba(0,0,0,.14), 3px 5px 12px rgba(0,0,0,.45);
+}
+.scene[data-room="meeting"] .mt2-table {
+  left: 22%; top: 68%; width: 54%; height: 20%; z-index: 4;
+}
+.scene[data-room="meeting"] .mtt-top {
+  position: absolute; left: 0; right: 0; top: 0; height: 16%;
+  background: linear-gradient(180deg, #7a5432 0%, #5a3a22 55%, #452b17 100%);
+  clip-path: polygon(4% 0, 96% 0, 100% 100%, 0 100%); box-shadow: inset 0 2px 0 rgba(255,225,180,.35);
+}
+.scene[data-room="meeting"] .mtt-apron {
+  position: absolute; left: 1%; right: 1%; top: 16%; height: 8%; background: #3a2415;
+  box-shadow: inset 0 -2px 0 rgba(0,0,0,.4);
+}
+.scene[data-room="meeting"] .mtt-leg {
+  position: absolute; top: 24%; bottom: 0; width: 4%; background: linear-gradient(90deg, #2a1a0d, #171008);
+}
+.scene[data-room="meeting"] .mtt-leg.l {
+  left: 10%;
+}
+.scene[data-room="meeting"] .mtt-leg.r {
+  right: 10%;
+}
+.scene[data-room="meeting"] .mtt-paper {
+  position: absolute; left: 24%; top: 4%; width: 12%; height: 9%; background: #e6e1d4;
+  transform: skewX(-10deg) rotate(-2deg); box-shadow: 1px 2px 4px rgba(0,0,0,.35);
+}
+.scene[data-room="meeting"] .mtt-cup {
+  position: absolute; left: 62%; top: 1%; width: 3.4%; height: 11%;
+  background: linear-gradient(180deg, #f2eee4, #cfc9bb); border-radius: 2px 2px 3px 3px;
+}
+.scene[data-room="meeting"] .mtt-cup::after {
+  content: ""; position: absolute; right: -40%; top: 24%; width: 34%; height: 38%; border: 2px solid #cfc9bb;
+  border-left: none; border-radius: 0 50% 50% 0;
+}
+.scene[data-room="meeting"] .mt2-chair {
+  top: 58%; width: 9%; height: 22%; z-index: 3;
+}
+.scene[data-room="meeting"] .mt2-chair.l {
+  left: 26%;
+}
+.scene[data-room="meeting"] .mt2-chair.r {
+  left: 64%;
+}
+.scene[data-room="meeting"] .mc-back {
+  position: absolute; left: 10%; top: 4%; width: 80%; height: 46%;
+  background: linear-gradient(90deg, #333a42, #22282e); border-radius: 24% 24% 8% 8%;
+  box-shadow: inset 2px 0 0 rgba(255,255,255,.10), inset -3px 0 0 rgba(0,0,0,.4);
+}
+.scene[data-room="meeting"] .mc-seat {
+  bottom: 22%; position: absolute; left: 4%; top: 46%; width: 92%; height: 14%; background: #1d2329;
+  border-radius: 16%; box-shadow: 0 3px 0 #12171b, 0 8px 12px rgba(0,0,0,.45);
+}
+.scene[data-room="meeting"] .mc-post {
+  position: absolute; left: 44%; top: 60%; width: 12%; bottom: 4%;
+  background: linear-gradient(90deg, #2a3138, #171c21);
+}
+.scene[data-room="meeting"] .mp-body {
+  inset: 0 0 40% 0; border-radius: 3px 3px 1px 1px; position: absolute; left: 0; right: 0; top: 26%;
+  bottom: 0; background: linear-gradient(180deg, #4a545c 0%, #2f373d 60%, #20262b 100%);
+  clip-path: polygon(12% 0, 88% 0, 100% 100%, 0 100%); box-shadow: inset 0 2px 0 rgba(255,255,255,.14);
+}
+.scene[data-room="meeting"] .mp-body::before {
+  content: ""; position: absolute; left: 16%; top: 26%; width: 46%; height: 46%;
+  background: radial-gradient(circle at 16% 20%, #8d98a0 0 22%, transparent 24%),
+    radial-gradient(circle at 50% 20%, #8d98a0 0 22%, transparent 24%),
+    radial-gradient(circle at 84% 20%, #8d98a0 0 22%, transparent 24%),
+    radial-gradient(circle at 16% 62%, #8d98a0 0 22%, transparent 24%),
+    radial-gradient(circle at 50% 62%, #8d98a0 0 22%, transparent 24%),
+    radial-gradient(circle at 84% 62%, #8d98a0 0 22%, transparent 24%);
+}
+.scene[data-room="meeting"] .mp-body::after {
+  content: ""; position: absolute; right: 12%; top: 30%; width: 26%; height: 34%; border: 1.5px solid #77838b;
+  border-radius: 40% 40% 50% 50% / 30% 30% 70% 70%; border-bottom-color: transparent;
+}
+.scene[data-room="meeting"] .mp-handset {
+  bottom: 34%; position: absolute; left: -2%; right: -2%; top: 6%; height: 20%;
+  background: linear-gradient(180deg, #5b666e 0%, #333b41 100%); border-radius: 5px;
+  box-shadow: 0 2px 4px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.25);
+}
+.scene[data-room="meeting"] .mp-handset::before {
+  content: ""; position: absolute; left: 2%; top: -30%; width: 22%; height: 130%;
+  background: linear-gradient(180deg, #67727a, #3a434a); border-radius: 4px;
+}
+.scene[data-room="meeting"] .mp-handset::after {
+  content: ""; position: absolute; right: 2%; top: -30%; width: 22%; height: 130%;
+  background: linear-gradient(180deg, #67727a, #3a434a); border-radius: 4px;
+}
+
+/* 会议电话 · 按真实尺寸修正：22cm 宽 ≈ 2.6% 画面宽 */
+
+.scene[data-room="meeting"] .mt2-phone {
+  z-index: 5; left: 51%; top: 63.5%; width: 3.2%; height: 4.2%;
+}
+.scene[data-room="meeting"] .mb2-face {
+  position: absolute; inset: 0; background: #0c1619; border-radius: 2px;
+  box-shadow: inset 0 0 0 3px #2e383e,
+    inset 0 0 0 4px #0a1114,
+    0 0 22px rgba(120, 200, 190, 0.18),
+    3px 5px 10px rgba(0, 0, 0, 0.5);
+}
+
+/* 屏幕内容：几行排期 */
+
+.scene[data-room="meeting"] .mb2-face::before {
+  content: ""; position: absolute; left: 10%; right: 10%; top: 22%; height: 8%;
+  background: rgba(120, 200, 190, 0.55);
+}
+
+/* 右下角指示灯 */
+
+.scene[data-room="meeting"] .mb2-face::after {
+  left: 16%; top: 16%; content: ""; position: absolute; right: 5%; bottom: 8%; width: 5%; height: 7%;
+  background: #7ee0c0; border-radius: 50%; box-shadow: 0 0 6px rgba(126, 224, 192, 0.9);
+}
+
+/* 修正穿模：预定屏挪到窗户下沿以下，投影幕避开门口 */
+
+.scene[data-room="meeting"] .mt2-book {
+  z-index: 3; left: 84%; top: 45%; width: 11%; height: 7.5%;
+}
+.scene[data-room="meeting"] .mt2-screen {
+  z-index: 3; left: 15%; top: 14%; width: 23%; height: 25%;
+}
+
+/* ================= 监控室 · 重做 =================
+   监控墙 3m ≈ 34% 宽、桌面 0.75m、椅子在桌前
+   ==================================================== */
+
+.scene[data-room="cctv"] .c-clock {
+  z-index: 3; left: 90%; top: 9%; width: 5.5%; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #e6e0d0 0 60%, #cfc7b0 100%);
+  box-shadow: inset 0 0 0 3px #3a342c, 0 3px 6px rgba(0,0,0,.5);
+}
+.scene[data-room="cctv"] .ck-hand {
+  position: absolute; left: 49%; top: 22%; width: 3%; height: 30%; background: #23201c;
+  transform-origin: 50% 100%; transform: rotate(38deg);
+}
+.scene[data-room="cctv"] .c-wall {
+  z-index: 2; left: 30%; top: 16%; width: 34%; height: 30%; background: #0a1114; border-radius: 3px;
+  box-shadow: inset 0 0 0 4px #2b343a, 0 6px 16px rgba(0,0,0,.55);
+}
+.scene[data-room="cctv"] .cw-grid {
+  position: absolute; inset: 5%; display: grid; grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(3, 1fr); gap: 3%;
+  background: repeating-linear-gradient(90deg, transparent 0 22%, rgba(70,140,150,.10) 22% 24%),
+    repeating-linear-gradient(180deg, transparent 0 30%, rgba(70,140,150,.08) 30% 33%);
+}
+.scene[data-room="cctv"] .cw-grid::after {
+  content: ""; position: absolute; inset: 5% 52% 62% 5%; background: rgba(120,200,190,.22);
+}
+.scene[data-room="cctv"] .cd-leg {
+  position: absolute; top: 18%; bottom: 0; width: 4%; background: linear-gradient(90deg, #2a1a0d, #171008);
+}
+.scene[data-room="cctv"] .cd-leg.l {
+  left: 8%;
+}
+.scene[data-room="cctv"] .cd-leg.r {
+  right: 8%;
+}
+.scene[data-room="cctv"] .cd-cup {
+  position: absolute; left: 62%; top: -12%; width: 2.2%; height: 8%;
+  background: linear-gradient(180deg, #f2eee4, #cfc9bb); border-radius: 2px 2px 3px 3px;
+}
+.scene[data-room="cctv"] .cd-paper {
+  position: absolute; left: 28%; top: -6%; width: 9%; height: 7%; background: #e6e1d4;
+  transform: rotate(-3deg); box-shadow: 1px 2px 4px rgba(0,0,0,.35);
+}
+.scene[data-room="cctv"] .c-book {
+  z-index: 4; left: 44%; top: 70%; width: 7%; height: 5%;
+  background: linear-gradient(180deg, #d9d3c3 0%, #b9b1a0 100%); border-radius: 1px;
+  box-shadow: inset 0 0 0 1px #8a8274, 2px 3px 6px rgba(0,0,0,.4);
+}
+
+/* 所有门统一落地：底边永远贴墙脚线（60%），门高 2.05m ≈ 40% */
+
+.obj[class*="door"] {
+  background: linear-gradient(90deg, #241708 0%, #3a2718 35%, #2b1e13 100%);
+  box-shadow: inset 0 0 0 3px #4a3626, inset 0 -6px 10px rgba(0,0,0,.5); border-radius: 2px 2px 0 0;
+  top: auto !important; bottom: 40% !important; height: 40% !important;
+}
+
+/* hidden 属性要能压过 display:flex */
+
+.lobby-row[hidden] {
+  display: none !important;
+}
+
+/* 场景居中、不被 flex 拉伸变形 */
+
+.scene {
+  position: relative; isolation: isolate; width: 100%; max-width: min(1680px, calc((100vh - 172px) * 16 / 9));
+  aspect-ratio: 16 / 9; border-radius: 4px; overflow: hidden;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.05); background: #131d20;
+  flex: 0 0 auto; align-self: center; margin: 0 auto;
+}
+#stage > .scene {
+  margin: 0 auto !important; transform: none !important;
+  width: min(100%, calc((100vh - 74px) * 1.77777778)) !important;
+  height: auto !important;
+  max-width: 100% !important; max-height: 100% !important; aspect-ratio: 16 / 9;
+}
+
+/* 右侧现场记录：占满剩余高度，不压舞台 */
+
+#log {
+  display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; min-height: 0;
+  padding: 12px 14px; background: transparent; border-top: 0;
+  max-height: none !important; overflow: hidden !important;
+}
+#log .log-label {
+  margin-bottom: 2px !important;
+}
+#stage {
+  grid-column: 1; grid-row: 2; display: flex; padding: 10px; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 30%, #101b1f 0%, #070c0e 100%);
+  justify-content: center !important; align-items: center !important; flex: 1 1 auto !important;
+  min-height: 0 !important;
+}
+
+/* 2. 名字牌错开高度，避免叠字 */
+
+#actor-A .actor-name {
+  transform: translateY(-18px) !important;
+}
+#actor-B .actor-name {
+  transform: translateY(2px) !important;
+}
+#actor-N1 .actor-name {
+  transform: translateY(-18px) !important;
+}
+#actor-N2 .actor-name {
+  transform: translateY(2px) !important;
+}
+#actor-N4 .actor-name {
+  transform: translateY(-18px) !important;
+}
+.scene[data-room="cctv"] .cd-top::after {
+  content: "" !important; position: absolute !important; left: 2% !important; right: 2% !important;
+  top: 100% !important; height: 62% !important;
+  background: linear-gradient(180deg, #3f2716, #20130a) !important;
+  box-shadow: inset 0 -2px 0 rgba(0,0,0,.55) !important;
+}
+.scene[data-room="cctv"] .c-desk::after {
+  content: ""; position: absolute; left: 2%; right: 2%; bottom: -6%; height: 12%; background: rgba(0,0,0,.45);
+  border-radius: 50%; filter: blur(4px);
+}
+.scene[data-room="cctv"] .cd-top {
+  position: absolute; left: 0; right: 0; top: 0;
+  background: linear-gradient(180deg, #6a4a2c 0%, #4a3220 100%);
+  clip-path: polygon(3% 0, 97% 0, 100% 100%, 0 100%); box-shadow: inset 0 2px 0 rgba(255,225,180,.35);
+  height: 30% !important;
+}
+
+/* 桌子按真实尺寸收窄：1.4m ≈ 20% 场景宽 */
+
+.scene[data-room="cctv"] .c-desk {
+  z-index: 3; height: 18% !important; top: 72% !important; width: 20% !important; left: 34% !important;
+}
+.scene[data-room="cctv"] .c-chair {
+  top: 57%; height: 26%; z-index: 2; left: 40% !important; width: 7% !important;
+}
+
+/* 监控室前景：地面杂物，把空地板填起来 */
+
+.scene[data-room="cctv"] .c-cable {
+  display: none !important;
+  left: 16%; top: 88%; width: 12%; height: 5%; z-index: 4; border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 50%, transparent 52%, #23292e 54% 62%, transparent 64%),
+    radial-gradient(ellipse at 50% 50%, transparent 38%, #2c3439 40% 47%, transparent 49%);
+  box-shadow: 0 6px 10px rgba(0,0,0,.5);
+}
+/* 认不出的装饰物一律不留；纸箱做出可辨识的开口与胶带 */
+
+.scene[data-room="cctv"] .c-cupfloor {
+  display: none !important; left: 60%; top: 90%; width: 2%; height: 3.4%; z-index: 4;
+  background: linear-gradient(180deg, #f2eee4, #cfc9bb); border-radius: 2px 2px 3px 3px;
+  box-shadow: 0 3px 6px rgba(0,0,0,.45), inset -1px 0 0 rgba(0,0,0,.15);
+}
+.scene[data-room="cctv"] .c-box2 {
+  z-index: 4; left: 70%; top: 82%; width: 8%; height: 12%;
+  background: linear-gradient(180deg, #cdb086 0%, #a98a5e 55%, #8d7049 100%);
+  box-shadow: inset 0 3px 0 rgba(255,255,255,.28), inset -4px 0 0 rgba(0,0,0,.3), 4px 7px 14px rgba(0,0,0,.55);
+}
+
+/* 箱盖两片对开 */
+
+.scene[data-room="cctv"] .c-box2::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 22%;
+  background: linear-gradient(180deg, #e0c69c 0%, #b99a6d 100%);
+  clip-path: polygon(0 0, 50% 0, 46% 100%, 0 100%); box-shadow: inset -2px 0 0 rgba(0,0,0,.18);
+}
+
+/* 胶带 */
+
+.scene[data-room="cctv"] .c-box2::after {
+  content: ""; position: absolute; left: 44%; top: 18%; width: 12%; height: 82%;
+  background: rgba(232,220,190,.55);
+}
+.hot:hover .tag, .obj:hover .tag {
+  opacity: 1 !important;
+}
+.hot.is-live .tag {
+  opacity: 0 !important;
+}
+.hot.is-live:hover .tag {
+  opacity: 1 !important;
+}
+
+/* 名称标签：统一贴在物件正上方，避免被裁掉 */
+
+.tag {
+  padding: 2px 9px; font-size: 11px; white-space: nowrap; color: #f0e2c4; background: rgba(8, 14, 16, 0.94);
+  border: 1px solid rgba(217, 164, 65, 0.35); border-radius: 3px; transition: 0.16s; z-index: 20;
+  position: absolute !important; left: 50% !important; bottom: calc(100% + 6px) !important;
+  top: auto !important; transform: translateX(-50%) !important; opacity: 0 !important; pointer-events: none;
+}
+
+/* 录像机：机架式，前面板分层 + 硬盘槽 + 显示屏 + 按键 */
+
+.scene[data-room="cctv"] .c-rec {
+  z-index: 4; background: #39424a !important; opacity: 1 !important; left: 64%; top: 48%; width: 11%;
+  height: 22%; border-radius: 2px;
+  box-shadow: inset 0 3px 0 rgba(255,255,255,.10), inset -4px 0 0 rgba(0,0,0,.45), 4px 7px 14px rgba(0,0,0,.55);
+}
+.scene[data-room="cctv"] .c-rec::before {
+  content: ""; position: absolute; left: 8%; right: 8%; top: 8%; height: 46%;
+  background: repeating-linear-gradient(180deg, #1a2025 0 16%, #39424a 16% 18%); border: 1px solid #12171b;
+}
+.scene[data-room="cctv"] .c-rec::after {
+  content: ""; position: absolute; left: 10%; right: 10%; bottom: 12%; height: 22%;
+  background: radial-gradient(circle at 8% 50%, #e0503c 0 30%, transparent 33%),
+    radial-gradient(circle at 26% 50%, #6ee0a0 0 30%, transparent 33%),
+    repeating-linear-gradient(90deg, #48525a 0 12%, transparent 12% 20%);
+}
+
+/* 门禁主机：壁挂读卡器，带刷卡区与数字键盘 */
+
+.scene[data-room="cctv"] .c-gate {
+  z-index: 4; left: 78%; top: 52%; width: 6.5%; height: 14%; background: #232a30; border-radius: 3px;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.12), inset 0 0 0 2px #141a1e, 3px 6px 12px rgba(0,0,0,.55);
+}
+.scene[data-room="cctv"] .c-gate::before {
+  content: ""; position: absolute; left: 18%; right: 18%; top: 12%; height: 26%; background: #3f6b64;
+  border-radius: 2px; box-shadow: inset 0 0 8px rgba(120,220,200,.45);
+}
+.scene[data-room="cctv"] .c-gate::after {
+  content: ""; position: absolute; left: 20%; right: 20%; bottom: 14%; height: 40%;
+  background: radial-gradient(circle at 16% 20%, #8d98a0 0 16%, transparent 18%),
+    radial-gradient(circle at 50% 20%, #8d98a0 0 16%, transparent 18%),
+    radial-gradient(circle at 84% 20%, #8d98a0 0 16%, transparent 18%),
+    radial-gradient(circle at 16% 62%, #8d98a0 0 16%, transparent 18%),
+    radial-gradient(circle at 50% 62%, #8d98a0 0 16%, transparent 18%),
+    radial-gradient(circle at 84% 62%, #8d98a0 0 16%, transparent 18%);
+}
+
+/* 录像机第二层细节：前面板显示屏 + 机架挂耳 + 散热格栅 */
+
+.scene[data-room="cctv"] .cr-body {
+  box-shadow: inset 0 0 0 1px #101416;
+  background: repeating-linear-gradient(180deg,
+    transparent 0 18%, rgba(255,255,255,.06) 18% 19%, transparent 19% 24%);
+  opacity: 1 !important; position: absolute; inset: 0;
+}
+.scene[data-room="cctv"] .cr-body::before {
+  content: ""; position: absolute; left: 26%; right: 26%; top: 58%; height: 14%; background: #0b1518;
+  border: 1px solid #4a555c; box-shadow: inset 0 0 6px rgba(90,190,180,.35);
+}
+.scene[data-room="cctv"] .cr-body::after {
+  height: 4%; border-radius: 50%; content: ""; position: absolute; left: 2%; top: 4%; bottom: 4%; width: 6%;
+  background: linear-gradient(90deg, #48525a, #2b3238);
+  box-shadow: 74px 0 0 -0 rgba(0,0,0,0),
+              0 0 0 1px #12171b; border-right: 1px solid #12171b;
+}
+
+/* 门禁主机第二层：喇叭孔 + 刷卡缝 + 螺丝 */
+
+.scene[data-room="cctv"] .cg-body {
+  background: #343a40; box-shadow: inset 0 0 0 1px #14181b; position: absolute; inset: 0;
+}
+.scene[data-room="cctv"] .cg-body::before {
+  content: ""; position: absolute; left: 24%; top: 42%; width: 52%; height: 8%; background: #0a0f12;
+  border-radius: 1px; box-shadow: inset 0 1px 0 rgba(255,255,255,.10);
+}
+.scene[data-room="cctv"] .cg-body::after {
+  top: 14%; width: 10%; border-radius: 50%; box-shadow: 0 0 5px rgba(110,224,160,.9); content: "";
+  position: absolute; left: 8%; right: 8%; bottom: 4%; height: 10%;
+  background: radial-gradient(circle at 10% 50%, #5c666d 0 22%, transparent 25%),
+    radial-gradient(circle at 26% 50%, #5c666d 0 22%, transparent 25%),
+    radial-gradient(circle at 42% 50%, #5c666d 0 22%, transparent 25%),
+    radial-gradient(circle at 58% 50%, #5c666d 0 22%, transparent 25%),
+    radial-gradient(circle at 74% 50%, #5c666d 0 22%, transparent 25%),
+    radial-gradient(circle at 90% 50%, #5c666d 0 22%, transparent 25%);
+}
+
+/* ================= 物业办公室 · 重建 =================
+   尺度：1 米 ≈ 19.4% 场景高；桌 1.4m ≈ 20% 宽；文件柜 1.2m 宽 × 1.3m 高
+   ====================================================== */
+
+.scene[data-room="property2"] .q-door {
+  background: #2b1e13; box-shadow: inset 0 0 0 2px #4a3626; z-index: 2; left: 3%; bottom: 40%; top: auto;
+  height: 40%; width: 9%;
+}
+.scene[data-room="property2"] .q-desk {
+  left: 27%; top: 72%; width: 24%; height: 18%; z-index: 3;
+}
+.scene[data-room="property2"] .qd-top {
+  position: absolute; left: 0; right: 0; top: 0; height: 22%;
+  background: #6a4526;
+  clip-path: polygon(3% 0, 97% 0, 100% 100%, 0 100%);
+  box-shadow: inset 0 3px 0 rgba(255,214,160,.28), inset -4px 0 0 rgba(0,0,0,.22), 0 3px 6px rgba(0,0,0,.45);
+}
+.scene[data-room="property2"] .qd-top::after {
+  content: ""; position: absolute; left: 2%; right: 2%; top: 100%; height: 52%;
+  background: linear-gradient(180deg, #3a2413, #241508);
+  box-shadow: inset 0 2px 0 rgba(255,214,160,.12), inset 0 -2px 0 rgba(0,0,0,.55);
+}
+.scene[data-room="property2"] .qd-leg {
+  position: absolute; top: 22%; bottom: 0; width: 6%;
+  background: #1d1207;
+  box-shadow: inset -2px 0 0 rgba(255,255,255,.06), 2px 0 0 rgba(0,0,0,.35);
+}
+.scene[data-room="property2"] .qd-leg.l { left: 6%; }
+.scene[data-room="property2"] .qd-leg.r { right: 6%; }
+.scene[data-room="property2"] .q-desk::after {
+  content: ""; position: absolute; left: -3%; right: -3%; bottom: -5%; height: 14%;
+  border-radius: 50%; background: rgba(0,0,0,.42); filter: blur(3px); z-index: -1;
+}
+.scene[data-room="property2"] .q-cab {
+  z-index: 3; left: 72%; top: 51%; width: 15%; height: 39%;
+  background: linear-gradient(90deg, #4d565c 0%, #3d464c 60%, #2b3238 100%); border-radius: 2px;
+  box-shadow: inset 0 3px 0 rgba(255,255,255,.16), inset -5px 0 0 rgba(0,0,0,.4), 5px 8px 16px rgba(0,0,0,.55);
+}
+.scene[data-room="property2"] .qk-body {
+  position: absolute; inset: 0;
+  background: #4a5358; box-shadow: inset 0 0 0 2px #262d31;
+}
+.scene[data-room="property2"] .qk-body::before {
+  content: ""; position: absolute; left: 7%; right: 7%; top: 6%; height: 86%;
+  background: repeating-linear-gradient(180deg,
+    rgba(255,255,255,.05) 0 20%, rgba(0,0,0,.28) 20% 21.5%, transparent 21.5% 25%);
+}
+.scene[data-room="property2"] .qk-body::after {
+  right: 10%; box-shadow: 0 22px 0 #6b777c, 0 44px 0 #6b777c; content: ""; position: absolute; left: 40%;
+  top: 12%; width: 20%; height: 2.2%; background: #97a1a6;
+}
+.scene[data-room="property2"] .q-clock {
+  left: 58%; top: 12%; width: 4.6%; aspect-ratio: 1; z-index: 3;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #f0ead8 0 58%, #d6cfba 100%);
+  box-shadow: inset 0 0 0 2px #3a342c, inset 0 0 0 4px #b8ae96, 0 4px 10px rgba(0,0,0,.6);
+}
+.scene[data-room="property2"] .q-clock::before {
+  content: ""; position: absolute; inset: 5%; border-radius: 50%;
+  background: repeating-conic-gradient(from -1deg, rgba(58,52,44,.7) 0 2.4deg, transparent 2.4deg 30deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 76%, #000 77%);
+  mask: radial-gradient(circle, transparent 0 76%, #000 77%);
+}
+.scene[data-room="property2"] .q-clock::after {
+  content: ""; position: absolute; left: 46%; top: 46%; width: 8%; height: 8%;
+  background: #23201c; border-radius: 50%;
+}
+.scene[data-room="property2"] .qc-face {
+  position: absolute; inset: 0;
+}
+.scene[data-room="property2"] .qc-face::before {
+  content: ""; position: absolute; left: 50%; bottom: 50%; width: 5%; height: 32%;
+  margin-left: -2.5%; background: #23201c; border-radius: 2px;
+  transform-origin: 50% 100%; transform: rotate(60deg);
+}
+.scene[data-room="property2"] .qc-face::after {
+  content: ""; position: absolute; left: 50%; bottom: 50%; width: 7%; height: 23%;
+  margin-left: -3.5%; background: #23201c; border-radius: 2px;
+  transform-origin: 50% 100%; transform: rotate(305deg);
+}
+.scene[data-room="property2"] .q-pc {
+  z-index: 5; left: 47%; top: 61%; width: 4%; height: 11%;
+  background: linear-gradient(180deg, #3a4248 0%, #232a30 100%); border-radius: 2px;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.14), inset -2px 0 0 rgba(0,0,0,.4), 2px 4px 8px rgba(0,0,0,.5);
+}
+.scene[data-room="property2"] .qp-body {
+  position: absolute; inset: 0;
+  background: #2e3438; box-shadow: inset 0 0 0 1px #121618;
+}
+.scene[data-room="property2"] .qp-body::before {
+  content: ""; position: absolute; left: 18%; top: 10%; width: 24%; height: 5%; background: #6ee0a0;
+  border-radius: 50%; box-shadow: 0 0 6px rgba(110,224,160,.8);
+}
+.scene[data-room="property2"] .qp-body::after {
+  top: 14%; width: 24%; content: ""; position: absolute; left: 18%; right: 18%; bottom: 18%; height: 34%;
+  background: repeating-linear-gradient(180deg, #1a2025 0 18%, #2f373d 18% 22%);
+}
