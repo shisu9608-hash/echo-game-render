@@ -1,0 +1,14 @@
+{
+  "name": "echo-game",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "回声 · 双人本格推理",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
