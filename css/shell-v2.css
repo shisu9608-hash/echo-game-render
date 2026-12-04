@@ -1,0 +1,1187 @@
+/* 静默站 · 新壳垂直切片
+   只覆盖视觉层；房间对象、热点和引擎逻辑不变。 */
+
+body.shell-v2 {
+  --ink: #060b0e;
+  --panel: #0b1418;
+  --panel-2: #122027;
+  --line: rgba(143, 190, 198, 0.22);
+  --brass: #b7c7c2;
+  --brass-dim: #5f7a7c;
+  --moon: #9dc3c8;
+  --paper: #dbe5e3;
+  --muted: #77878a;
+  --red: #c45a4a;
+  --green: #9bbfa4;
+  --purple: #a89ab8;
+}
+
+body.shell-v2 #rail {
+  background: linear-gradient(180deg, #081115, #050b0e);
+  border-left-color: rgba(143, 190, 198, 0.12);
+}
+
+body.shell-v2 .scene[data-room="office"] #room {
+  filter: grayscale(0.65) sepia(0.12) hue-rotate(150deg) brightness(0.74);
+}
+
+body.shell-v2 .scene[data-room="office"]::after {
+  content: "";
+  position: absolute; inset: 0; z-index: 10; pointer-events: none;
+  background:
+    radial-gradient(ellipse at 18% 8%, rgba(185, 220, 230, 0.2), transparent 44%),
+    linear-gradient(180deg, rgba(9, 19, 24, 0.18), rgba(2, 6, 8, 0.5));
+}
+
+body.shell-v2 .scene[data-room="office"] .lamp-glow {
+  background: radial-gradient(ellipse at 40% 18%, rgba(190, 225, 232, 0.18), rgba(80, 120, 128, 0.05) 44%, transparent 70%);
+  filter: blur(14px);
+}
+
+body.shell-v2 .scene[data-room="office"] .o-body {
+  left: 8%; top: 64%; width: 34%; height: 16%;
+}
+body.shell-v2 .scene[data-room="office"] .o-window {
+  position: absolute; z-index: 1; left: 18%; top: 15%; width: 27%; height: 26%;
+  background:
+    linear-gradient(105deg, rgba(154, 190, 196, 0.16), transparent 34%),
+    linear-gradient(180deg, #1d353b, #0c1d22 68%, #081317);
+  border: 5px solid #263438;
+  box-shadow: inset 0 0 30px rgba(120, 180, 188, 0.18), 0 8px 24px rgba(0, 0, 0, 0.5);
+  clip-path: polygon(0 3%, 100% 0, 96% 100%, 3% 97%);
+}
+body.shell-v2 .scene[data-room="office"] .o-window::after {
+  content: ""; position: absolute; inset: 0;
+  background:
+    repeating-linear-gradient(116deg, transparent 0 18px, rgba(210, 235, 238, 0.2) 19px 20px, transparent 21px 42px),
+    linear-gradient(180deg, rgba(210, 235, 238, 0.2), transparent 54%);
+  opacity: 0.55;
+}
+body.shell-v2 .scene[data-room="office"] .o-desk {
+  left: 35%; top: 69%; width: 37%; height: 19%;
+}
+body.shell-v2 .scene[data-room="office"] .o-chair {
+  left: 51%; top: 56%; width: 10%; height: 28%;
+}
+body.shell-v2 .scene[data-room="office"] .o-monitor {
+  left: 45%; top: 54%; width: 11%; height: 15%;
+}
+body.shell-v2 .scene[data-room="office"] .o-paper {
+  left: 60%; top: 63%; width: 9%; height: 4%;
+}
+body.shell-v2 .scene[data-room="office"] .o-bin {
+  left: 74%; top: 76%; width: 6%; height: 12%;
+}
+body.shell-v2 .scene[data-room="office"] .o-cam {
+  left: 82%; top: 12%; width: 9%; height: 8%;
+}
+body.shell-v2 .scene[data-room="office"] .o-door {
+  left: 3%; top: 19%; width: 10%; height: 41%;
+  background: linear-gradient(90deg, #1d2b30, #33464b 48%, #18252a);
+  box-shadow: inset 0 0 0 3px #4d6266, inset -10px 0 0 rgba(0, 0, 0, 0.4),
+    inset 8px 0 0 rgba(190, 225, 232, 0.06);
+}
+body.shell-v2 .scene[data-room="office"] .o-door::before {
+  background: #17262b;
+  box-shadow: inset 0 0 0 2px #0b1418;
+}
+body.shell-v2 .scene[data-room="office"] .o-door::after {
+  background: #b7c7c2;
+}
+body.shell-v2 .scene[data-room="office"] .o-desk .d-top {
+  background: #45575b;
+  box-shadow: inset 0 3px 0 rgba(210, 235, 238, 0.16), inset -4px 0 0 rgba(0, 0, 0, 0.35);
+}
+body.shell-v2 .scene[data-room="office"] .o-desk .d-apron,
+body.shell-v2 .scene[data-room="office"] .o-desk .d-leg {
+  background: #1d2b2f;
+}
+body.shell-v2 .scene[data-room="office"] .o-desk .d-kb {
+  background: #0e1a1d;
+  box-shadow: inset 0 2px 0 rgba(190, 225, 232, 0.08), 2px 3px 0 rgba(0, 0, 0, 0.5);
+}
+body.shell-v2 .scene[data-room="office"] .o-chair .ch-back {
+  background: #2d3f3d;
+}
+body.shell-v2 .scene[data-room="office"] .o-chair .ch-seat {
+  background: #24332f;
+}
+body.shell-v2 .scene[data-room="office"] .o-monitor .m-screen {
+  background: #0b1b16;
+  box-shadow: inset 0 0 0 3px #1b2b26, inset 10px 10px 26px rgba(153, 214, 164, 0.16),
+    0 6px 14px rgba(0, 0, 0, 0.6);
+}
+body.shell-v2 .scene[data-room="office"] .o-monitor .m-screen::after {
+  content: "1420";
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-family: "Courier New", monospace; font-size: 9px; letter-spacing: 2px; color: #b9e0b5;
+  text-shadow: 0 0 7px rgba(153, 224, 164, 0.7);
+}
+body.shell-v2 .scene[data-room="office"] .o-paper .p-block {
+  background: #9c8e68;
+  box-shadow: inset 0 3px 0 rgba(238, 230, 195, 0.4), inset -3px 0 0 rgba(0, 0, 0, 0.4),
+    3px 4px 0 rgba(0, 0, 0, 0.4);
+}
+body.shell-v2 .scene[data-room="office"] .o-bin .b-body {
+  background:
+    repeating-linear-gradient(90deg, rgba(20, 14, 10, 0.9) 0 3px, rgba(98, 70, 44, 0.25) 3px 7px),
+    linear-gradient(180deg, #4f4034 0%, #2d241e 100%);
+  border-radius: 4px 4px 2px 2px;
+  box-shadow:
+    inset -4px 0 0 rgba(0, 0, 0, 0.4),
+    inset 4px 0 0 rgba(255, 190, 120, 0.06),
+    0 0 18px rgba(220, 130, 50, 0.35);
+}
+body.shell-v2 .scene[data-room="office"] .o-bin::before {
+  background: #5a4a3a;
+  box-shadow: 0 0 14px rgba(225, 140, 55, 0.38);
+}
+body.shell-v2 .scene[data-room="office"] .o-cam .c-body {
+  background: linear-gradient(90deg, #1b292c, #3d5052 50%, #152326);
+  border-radius: 4px;
+}
+body.shell-v2 .scene[data-room="office"] .o-cam .c-lens {
+  background:
+    radial-gradient(circle at 50% 50%, #0b1416 0 28%, #6e8587 30% 38%, #1b292c 40% 100%);
+  box-shadow: inset 0 0 0 2px #5b7174, 0 0 12px rgba(160, 210, 215, 0.2);
+}
+
+body.shell-v2 .panel-start {
+  background: linear-gradient(180deg, #0d1a1e, #060d10 72%);
+}
+body.shell-v2 .panel-start h1 {
+  font-size: 48px; letter-spacing: 16px; text-indent: 16px; color: #e8f0ed;
+  text-shadow: 0 0 40px rgba(151, 200, 206, 0.25);
+}
+body.shell-v2 .role-card {
+  position: relative; overflow: hidden;
+  border-color: rgba(143, 190, 198, 0.16);
+  background: linear-gradient(180deg, #102025, #0a1417);
+}
+body.shell-v2 .role-card:hover {
+  border-color: rgba(185, 220, 230, 0.5);
+  cursor: url("/assets/cursors/person.png") 16 16, pointer !important;
+}
+body.shell-v2 #btn-help {
+  display: none;
+}
+body.shell-v2 .build-tag {
+  margin-left: 8px;
+  color: #7c9a9e;
+}
+
+/* ---------------- 大厅 ---------------- */
+body.shell-v2 .scene[data-room="lobby"] #room {
+  filter: grayscale(0.55) sepia(0.1) hue-rotate(145deg) brightness(0.76);
+}
+body.shell-v2 .scene[data-room="lobby"]::after,
+body.shell-v2 .scene[data-room="radio"]::after,
+body.shell-v2 .scene[data-room="mess"]::after {
+  content: ""; position: absolute; inset: 0; z-index: 10; pointer-events: none;
+  background: radial-gradient(ellipse at 62% 22%, rgba(173, 212, 218, 0.15), transparent 56%),
+    linear-gradient(180deg, rgba(5, 13, 16, 0.14), rgba(2, 7, 9, 0.46));
+}
+body.shell-v2 .scene[data-room="lobby"] .lb-board {
+  position: absolute; z-index: 3; left: 18%; top: 22%; width: 18%; height: 18%;
+  background: #24352f; border: 4px solid #4b554a;
+  box-shadow: inset 0 0 0 2px #14201c, 0 8px 18px rgba(0, 0, 0, 0.45);
+}
+body.shell-v2 .scene[data-room="lobby"] .lb-board::after {
+  content: ""; position: absolute; inset: 10% 12%;
+  background:
+    linear-gradient(90deg, transparent 0 8%, #c9c2ac 8% 46%, transparent 46% 54%, #d8d2bd 54% 90%, transparent 90%),
+    linear-gradient(180deg, transparent 0 18%, rgba(40, 52, 46, 0.9) 18% 47%, transparent 47% 58%, rgba(40, 52, 46, 0.8) 58% 100%);
+  opacity: 0.8;
+}
+body.shell-v2 .scene[data-room="lobby"] .lb-window {
+  position: absolute; z-index: 1; left: 47%; top: 18%; width: 29%; height: 26%;
+  background:
+    linear-gradient(112deg, rgba(214, 235, 238, 0.18), transparent 30%),
+    linear-gradient(180deg, #345159, #1a343c 58%, #10242a);
+  border: 6px solid #28383b;
+  box-shadow: inset 0 0 35px rgba(170, 215, 222, 0.18), 0 10px 26px rgba(0, 0, 0, 0.5);
+  clip-path: polygon(0 4%, 100% 0, 97% 100%, 3% 96%);
+}
+body.shell-v2 .scene[data-room="lobby"] .lb-window::after {
+  content: ""; position: absolute; inset: 0;
+  background: repeating-linear-gradient(116deg, transparent 0 20px, rgba(215, 238, 240, 0.2) 21px 22px, transparent 23px 48px);
+  opacity: 0.65;
+}
+body.shell-v2 .scene[data-room="lobby"] .lb-clock {
+  position: absolute; z-index: 4; left: 82%; top: 16%; width: 5.5%; aspect-ratio: 1;
+  border-radius: 50%; background: #d4d0bd; border: 4px solid #34443f;
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.5);
+}
+body.shell-v2 .scene[data-room="lobby"] .lb-clock::after {
+  content: ""; position: absolute; left: 46%; top: 22%; width: 4%; height: 30%;
+  background: #27332f; transform-origin: 50% 100%; transform: rotate(28deg);
+}
+body.shell-v2 .scene[data-room="lobby"] .lb-stove {
+  position: absolute; z-index: 3; left: 67%; top: 68%; width: 10%; height: 21%;
+  background: linear-gradient(180deg, #3e4a46, #1d2825);
+  border-radius: 4px 4px 2px 2px; box-shadow: inset 0 0 0 2px #17221f, 0 10px 20px rgba(0, 0, 0, 0.5);
+}
+body.shell-v2 .scene[data-room="lobby"] .lb-stove::after {
+  content: ""; position: absolute; left: 18%; right: 18%; top: 30%; height: 38%;
+  background: repeating-linear-gradient(90deg, #21150e 0 4px, #7b4628 4px 7px);
+  box-shadow: 0 0 16px rgba(224, 122, 52, 0.4);
+}
+body.shell-v2 .scene[data-room="lobby"] .lb-table {
+  position: absolute; z-index: 3; left: 28%; top: 70%; width: 34%; height: 16%;
+  background: linear-gradient(180deg, #5b6158, #353d37);
+  clip-path: polygon(2% 0, 98% 0, 100% 100%, 0 100%);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.45);
+}
+body.shell-v2 .scene[data-room="lobby"] .lb-speaker {
+  position: absolute; z-index: 3; left: 9%; top: 13%; width: 6%; height: 9%;
+  background: #2b3936; border-radius: 2px;
+  box-shadow: inset 0 0 0 2px #121c19, 0 4px 10px rgba(0, 0, 0, 0.5);
+}
+body.shell-v2 .scene[data-room="lobby"] .lb-speaker::after {
+  content: ""; position: absolute; inset: 24%;
+  border-radius: 50%; background: repeating-radial-gradient(circle, #66746b 0 2px, #1b2623 3px 5px);
+}
+body.shell-v2 .scene[data-room="lobby"] .lb-door1,
+body.shell-v2 .scene[data-room="lobby"] .lb-door2 {
+  position: absolute; z-index: 2; top: 25%; left: var(--door-left); width: 8%; height: 40%;
+  background: linear-gradient(90deg, #1c2b2d, #354b4d 48%, #172427);
+  box-shadow: inset 0 0 0 3px #4c5f5e, inset -6px 0 0 rgba(0, 0, 0, 0.35);
+}
+
+/* ---------------- 通讯室 ---------------- */
+body.shell-v2 .scene[data-room="radio"] #room {
+  filter: grayscale(0.6) sepia(0.08) hue-rotate(150deg) brightness(0.7);
+}
+body.shell-v2 .scene[data-room="radio"] .rd-rack {
+  position: absolute; z-index: 3; left: 7%; top: 30%; width: 17%; height: 48%;
+  background: #3d4a47; box-shadow: inset 0 0 0 2px #1c2623, 0 8px 18px rgba(0, 0, 0, 0.45);
+}
+body.shell-v2 .scene[data-room="radio"] .rd-rack::after {
+  content: ""; position: absolute; inset: 8%;
+  background: repeating-linear-gradient(180deg, #1b2422 0 12%, #75837b 12% 15%, #1b2422 15% 28%);
+}
+body.shell-v2 .scene[data-room="radio"] .rd-console {
+  position: absolute; z-index: 4; left: 34%; top: 52%; width: 30%; height: 27%;
+  background: linear-gradient(180deg, #46534f, #1d2623);
+  box-shadow: inset 0 0 0 2px #111917, 0 10px 24px rgba(0, 0, 0, 0.5);
+}
+body.shell-v2 .scene[data-room="radio"] .rd-console::after {
+  content: ""; position: absolute; left: 10%; right: 10%; top: 12%; height: 28%;
+  background: #101d18; box-shadow: inset 0 0 12px rgba(142, 214, 162, 0.22);
+}
+body.shell-v2 .scene[data-room="radio"] .rd-desk {
+  position: absolute; z-index: 3; left: 29%; top: 72%; width: 34%; height: 18%;
+  background: #303a35; clip-path: polygon(2% 0, 98% 0, 100% 100%, 0 100%);
+}
+body.shell-v2 .scene[data-room="radio"] .rd-log {
+  position: absolute; z-index: 5; left: 62%; top: 70%; width: 9%; height: 9%;
+  background: #c8c1a9; box-shadow: 0 3px 7px rgba(0, 0, 0, 0.45);
+}
+body.shell-v2 .scene[data-room="radio"] .rd-window {
+  position: absolute; z-index: 1; left: 67%; top: 15%; width: 24%; height: 24%;
+  background: linear-gradient(180deg, #315059, #10232a); border: 5px solid #2a3a3c;
+  clip-path: polygon(0 5%, 100% 0, 97% 100%, 3% 96%);
+}
+body.shell-v2 .scene[data-room="radio"] .rd-chair {
+  position: absolute; z-index: 2; left: 55%; top: 60%; width: 8%; height: 22%;
+  background: #2a3734; border-radius: 18% 18% 4% 4%;
+}
+body.shell-v2 .scene[data-room="radio"] .rd-door {
+  position: absolute; z-index: 2; left: 90%; top: 25%; width: 8%; height: 40%;
+  background: linear-gradient(90deg, #1b292b, #324748 48%, #152023);
+  box-shadow: inset 0 0 0 3px #4a5c5b, inset -6px 0 0 rgba(0, 0, 0, 0.35);
+}
+
+/* ---------------- 医务室 ---------------- */
+body.shell-v2 .scene[data-room="clinic"] #room {
+  filter: grayscale(0.4) sepia(0.1) hue-rotate(120deg) brightness(0.8);
+}
+body.shell-v2 .scene[data-room="clinic"]::after,
+body.shell-v2 .scene[data-room="cold"]::after,
+body.shell-v2 .scene[data-room="lab"]::after {
+  content: ""; position: absolute; inset: 0; z-index: 10; pointer-events: none;
+  background: linear-gradient(180deg, rgba(8, 18, 20, 0.1), rgba(3, 8, 10, 0.42));
+}
+body.shell-v2 .scene[data-room="clinic"] .cl-cab {
+  position: absolute; z-index: 3; left: 8%; top: 27%; width: 18%; height: 53%;
+  background: #6d7b72; box-shadow: inset 0 0 0 2px #2b3731, 0 8px 16px rgba(0, 0, 0, 0.4);
+}
+body.shell-v2 .scene[data-room="clinic"] .cl-cab::after {
+  content: ""; position: absolute; inset: 8%;
+  background: repeating-linear-gradient(180deg, #25322c 0 11%, #a6ada1 11% 14%, #25322c 14% 26%);
+}
+body.shell-v2 .scene[data-room="clinic"] .cl-bed {
+  position: absolute; z-index: 3; left: 30%; top: 71%; width: 30%; height: 14%;
+  background: #a4aaa0; clip-path: polygon(2% 0, 98% 0, 100% 100%, 0 100%);
+  box-shadow: 0 8px 15px rgba(0, 0, 0, 0.4);
+}
+body.shell-v2 .scene[data-room="clinic"] .cl-desk {
+  position: absolute; z-index: 3; left: 62%; top: 64%; width: 22%; height: 17%;
+  background: #4e5d55; clip-path: polygon(2% 0, 98% 0, 100% 100%, 0 100%);
+}
+body.shell-v2 .scene[data-room="clinic"] .cl-window {
+  position: absolute; z-index: 1; left: 64%; top: 17%; width: 24%; height: 24%;
+  background: linear-gradient(180deg, #35575a, #122a2d); border: 5px solid #30413f;
+  clip-path: polygon(0 4%, 100% 0, 97% 100%, 3% 96%);
+}
+body.shell-v2 .scene[data-room="clinic"] .cl-door1,
+body.shell-v2 .scene[data-room="clinic"] .cl-door2 {
+  position: absolute; z-index: 2; left: var(--door-left); top: 26%; width: 7%; height: 40%;
+  background: linear-gradient(90deg, #1d2a2a, #344544 48%, #162020);
+  box-shadow: inset 0 0 0 3px #4b5b57;
+}
+
+/* ---------------- 冷藏间 ---------------- */
+body.shell-v2 .scene[data-room="cold"] #room {
+  filter: grayscale(0.7) sepia(0.05) hue-rotate(155deg) brightness(0.65);
+}
+body.shell-v2 .scene[data-room="cold"] .cd-body {
+  position: absolute; z-index: 3; left: 10%; top: 66%; width: 34%; height: 15%;
+}
+body.shell-v2 .scene[data-room="cold"] .cd-drawers {
+  position: absolute; z-index: 3; left: 52%; top: 23%; width: 30%; height: 54%;
+  background: #536364; box-shadow: inset 0 0 0 2px #223031, 0 8px 18px rgba(0, 0, 0, 0.45);
+}
+body.shell-v2 .scene[data-room="cold"] .cd-drawers::after {
+  content: ""; position: absolute; inset: 8%;
+  background: repeating-linear-gradient(180deg, #263536 0 20%, #889695 20% 22%, #263536 22% 42%);
+}
+body.shell-v2 .scene[data-room="cold"] .cd-gauge {
+  position: absolute; z-index: 5; left: 84%; top: 34%; width: 6%; aspect-ratio: 1;
+  border-radius: 50%; background: #d6d6c4; border: 4px solid #3c4b4a;
+}
+body.shell-v2 .scene[data-room="cold"] .cd-gurney {
+  position: absolute; z-index: 2; left: 12%; top: 80%; width: 38%; height: 5%;
+  background: #889392;
+}
+body.shell-v2 .scene[data-room="cold"] .cd-door {
+  position: absolute; z-index: 2; left: 2%; top: 25%; width: 7%; height: 40%;
+  background: #334444; box-shadow: inset 0 0 0 3px #1b2828;
+}
+
+/* ---------------- 化验台 ---------------- */
+body.shell-v2 .scene[data-room="lab"] #room {
+  filter: grayscale(0.55) sepia(0.1) hue-rotate(145deg) brightness(0.7);
+}
+body.shell-v2 .scene[data-room="lab"] .lb2-bench {
+  position: absolute; z-index: 3; left: 27%; top: 66%; width: 39%; height: 20%;
+  background: #4b5a53; clip-path: polygon(2% 0, 98% 0, 100% 100%, 0 100%);
+  box-shadow: 0 9px 18px rgba(0, 0, 0, 0.45);
+}
+body.shell-v2 .scene[data-room="lab"] .lb2-micro {
+  position: absolute; z-index: 4; left: 34%; top: 56%; width: 8%; height: 12%;
+  background: #303b37; border-radius: 2px;
+}
+body.shell-v2 .scene[data-room="lab"] .lb2-fume {
+  position: absolute; z-index: 2; left: 69%; top: 28%; width: 20%; height: 52%;
+  background: #61706a; box-shadow: inset 0 0 0 2px #293630;
+}
+body.shell-v2 .scene[data-room="lab"] .lb2-tubes {
+  position: absolute; z-index: 5; left: 59%; top: 61%; width: 7%; height: 8%;
+  background: #8d9c94; border-radius: 2px;
+}
+body.shell-v2 .scene[data-room="lab"] .lb2-door {
+  position: absolute; z-index: 2; left: 89%; top: 25%; width: 7%; height: 40%;
+  background: #314241; box-shadow: inset 0 0 0 3px #1a2726;
+}
+body.shell-v2 .scene[data-room="mess"] #room {
+  filter: grayscale(0.45) sepia(0.16) hue-rotate(135deg) brightness(0.72);
+}
+body.shell-v2 .scene[data-room="mess"] .ms-table {
+  position: absolute; z-index: 3; left: 30%; top: 66%; width: 40%; height: 18%;
+  background: linear-gradient(180deg, #63614f, #38392d);
+  clip-path: polygon(2% 0, 98% 0, 100% 100%, 0 100%);
+  box-shadow: 0 10px 18px rgba(0, 0, 0, 0.45);
+}
+body.shell-v2 .scene[data-room="mess"] .ms-kettle {
+  position: absolute; z-index: 5; left: 51%; top: 61.5%; width: 6%; height: 4.5%;
+  background: #6a7269; border-radius: 46% 46% 30% 30%;
+  box-shadow: inset -3px 0 0 rgba(0, 0, 0, 0.25);
+}
+body.shell-v2 .scene[data-room="mess"] .ms-shelf {
+  position: absolute; z-index: 3; left: 7%; top: 28%; width: 18%; height: 52%;
+  background: #3b3c30; box-shadow: inset 0 0 0 2px #1f2019, 0 8px 16px rgba(0, 0, 0, 0.4);
+}
+body.shell-v2 .scene[data-room="mess"] .ms-shelf::after {
+  content: ""; position: absolute; inset: 8%;
+  background: repeating-linear-gradient(180deg, #202119 0 17%, #8b8064 17% 22%, #202119 22% 38%);
+}
+body.shell-v2 .scene[data-room="mess"] .ms-stove {
+  position: absolute; z-index: 3; left: 72%; top: 64%; width: 17%; height: 22%;
+  background: linear-gradient(180deg, #45463a, #24251c);
+  box-shadow: inset 0 0 0 2px #191a13, 0 8px 16px rgba(0, 0, 0, 0.45);
+}
+body.shell-v2 .scene[data-room="mess"] .ms-window {
+  position: absolute; z-index: 1; left: 60%; top: 15%; width: 26%; height: 24%;
+  background: linear-gradient(180deg, #344f55, #12262a); border: 5px solid #2a3839;
+  clip-path: polygon(0 5%, 100% 0, 97% 100%, 3% 96%);
+}
+body.shell-v2 .scene[data-room="mess"] .ms-door {
+  position: absolute; z-index: 2; left: 2%; top: 25%; width: 8%; height: 40%;
+  background: linear-gradient(90deg, #1d2a2b, #334748 48%, #172122);
+  box-shadow: inset 0 0 0 3px #4b5b59, inset -6px 0 0 rgba(0, 0, 0, 0.35);
+}
+
+/* 新场景的道具可以点，但不要盖住关键热点 */
+body.shell-v2 .scene[data-room="lobby"] .obj:not(.hot),
+body.shell-v2 .scene[data-room="radio"] .obj:not(.hot),
+body.shell-v2 .scene[data-room="mess"] .obj:not(.hot) {
+  pointer-events: auto;
+}
+
+/* 台长室 */
+body.shell-v2 .scene[data-room="office2"] #room { filter: grayscale(.5) sepia(.15) hue-rotate(135deg) brightness(.72); }
+body.shell-v2 .scene[data-room="office2"] .o2-desk { position:absolute; z-index:3; left:28%; top:68%; width:38%; height:20%; background:#4f4939; clip-path:polygon(2% 0,98% 0,100% 100%,0 100%); }
+body.shell-v2 .scene[data-room="office2"] .o2-drawer { position:absolute; z-index:5; left:38%; top:76%; width:16%; height:7%; background:#5f5948; box-shadow:inset 0 0 0 2px #29251d; }
+body.shell-v2 .scene[data-room="office2"] .o2-level { position:absolute; z-index:6; left:55%; top:70%; width:13%; height:8%; background:#4d5147; }
+body.shell-v2 .scene[data-room="office2"] .o2-safe { position:absolute; z-index:3; left:70%; top:64%; width:12%; height:21%; background:#3e4a46; box-shadow:inset 0 0 0 2px #1b2422; }
+body.shell-v2 .scene[data-room="office2"] .o2-window { position:absolute; z-index:1; left:52%; top:17%; width:26%; height:24%; background:linear-gradient(180deg,#3a585a,#162b2e); border:5px solid #33413f; }
+body.shell-v2 .scene[data-room="office2"] .o2-door1,
+body.shell-v2 .scene[data-room="office2"] .o2-door2 { position:absolute; z-index:2; left:var(--door-left); top:25%; width:7%; height:40%; background:#334341; box-shadow:inset 0 0 0 3px #1a2523; }
+body.shell-v2 .scene[data-room="office2"] .o2-door1 { left:2%; }
+
+/* 天线基座 */
+body.shell-v2 .scene[data-room="antenna"] #room { filter:grayscale(.8) brightness(.58); }
+body.shell-v2 .scene[data-room="antenna"]::after { content:""; position:absolute; inset:0; z-index:10; pointer-events:none; background:linear-gradient(180deg,rgba(168,206,214,.2),transparent 46%),linear-gradient(180deg,transparent 62%,rgba(6,14,17,.6)); }
+body.shell-v2 .scene[data-room="antenna"] .an-mast { position:absolute; z-index:1; left:10%; top:5%; width:10%; height:80%; background:linear-gradient(90deg,#687a7c,#344749); }
+body.shell-v2 .scene[data-room="antenna"] .an-intake { position:absolute; z-index:3; left:60%; top:36%; width:16%; height:30%; background:#4c5d5d; box-shadow:inset 0 0 0 3px #1e2b2c; }
+body.shell-v2 .scene[data-room="antenna"] .an-intake::after { content:""; position:absolute; inset:8%; background:repeating-linear-gradient(90deg,#1d292a 0 3px,#7b8d8b 3px 5px); }
+body.shell-v2 .scene[data-room="antenna"] .an-snow { position:absolute; z-index:2; left:0; right:0; bottom:0; height:28%; background:linear-gradient(180deg,#8ea3a3,#455a5d 70%,#1d2c30); clip-path:polygon(0 34%,20% 12%,44% 28%,64% 8%,84% 24%,100% 4%,100% 100%,0 100%); }
+body.shell-v2 .scene[data-room="antenna"] .an-prints { position:absolute; z-index:4; left:28%; top:78%; width:12%; height:9%; }
+body.shell-v2 .scene[data-room="antenna"] .an-prints::after { content:""; position:absolute; inset:0; background:repeating-linear-gradient(110deg,transparent 0 9%,#283b3e 9% 16%,transparent 16% 28%); opacity:.8; }
+body.shell-v2 .scene[data-room="antenna"] .an-cable { position:absolute; z-index:2; left:20%; top:70%; width:48%; height:2%; background:#263638; transform:rotate(7deg); }
+body.shell-v2 .scene[data-room="antenna"] .an-door { position:absolute; z-index:2; left:2%; top:30%; width:8%; height:44%; background:#344645; box-shadow:inset 0 0 0 3px #1a2726; }
+
+/* 发电机房 */
+body.shell-v2 .scene[data-room="generator"] #room { filter:grayscale(.7) sepia(.1) hue-rotate(120deg) brightness(.58); }
+body.shell-v2 .scene[data-room="generator"] .gn-engine { position:absolute; z-index:3; left:40%; top:46%; width:34%; height:34%; background:#3b4745; box-shadow:inset 0 0 0 3px #18221f; }
+body.shell-v2 .scene[data-room="generator"] .gn-engine::after { content:""; position:absolute; inset:12%; background:repeating-linear-gradient(90deg,#202b28 0 10%,#67756e 10% 14%); }
+body.shell-v2 .scene[data-room="generator"] .gn-breaker { position:absolute; z-index:4; left:22%; top:34%; width:12%; height:25%; background:#4d5a54; box-shadow:inset 0 0 0 2px #202b26; }
+body.shell-v2 .scene[data-room="generator"] .gn-cans { position:absolute; z-index:3; left:70%; top:66%; width:12%; height:20%; background:#5b4c38; border-radius:3px; }
+body.shell-v2 .scene[data-room="generator"] .gn-tools { position:absolute; z-index:2; left:12%; top:78%; width:18%; height:6%; background:#2b3430; }
+body.shell-v2 .scene[data-room="generator"] .gn-door { position:absolute; z-index:2; left:2%; top:26%; width:7%; height:40%; background:#33433f; }
+
+/* 档案室 / 保险库 / 宿舍 */
+body.shell-v2 .scene[data-room="archive"] #room { filter:grayscale(.5) sepia(.18) hue-rotate(130deg) brightness(.66); }
+body.shell-v2 .scene[data-room="archive"] .ar-shelf { position:absolute; z-index:3; left:7%; top:26%; width:22%; height:54%; background:#4d5144; box-shadow:inset 0 0 0 2px #22251d; }
+body.shell-v2 .scene[data-room="archive"] .ar-shelf::after { content:""; position:absolute; inset:8%; background:repeating-linear-gradient(180deg,#262a20 0 18%,#8c876b 18% 23%,#262a20 23% 41%); }
+body.shell-v2 .scene[data-room="archive"] .ar-box { position:absolute; z-index:4; left:42%; top:68%; width:14%; height:15%; background:#8b7b5d; box-shadow:inset 0 0 0 2px #443c2b; }
+body.shell-v2 .scene[data-room="archive"] .ar-desk { position:absolute; z-index:3; left:58%; top:68%; width:24%; height:18%; background:#4b4b3a; }
+body.shell-v2 .scene[data-room="archive"] .ar-window { position:absolute; z-index:1; left:58%; top:17%; width:22%; height:24%; background:linear-gradient(180deg,#3b5557,#172b2d); border:5px solid #333f3c; }
+body.shell-v2 .scene[data-room="archive"] .ar-door1,
+body.shell-v2 .scene[data-room="archive"] .ar-door2 { position:absolute; z-index:2; left:var(--door-left); top:25%; width:7%; height:40%; background:#354441; box-shadow:inset 0 0 0 3px #1b2623; }
+body.shell-v2 .scene[data-room="vault"] #room { filter:grayscale(.65) sepia(.06) hue-rotate(150deg) brightness(.62); }
+body.shell-v2 .scene[data-room="vault"] .vt-racks { position:absolute; z-index:2; left:8%; top:26%; width:30%; height:50%; background:repeating-linear-gradient(90deg,#2a3634 0 12%,#53625d 12% 15%,#2a3634 15% 28%); }
+body.shell-v2 .scene[data-room="vault"] .vt-tapes { position:absolute; z-index:4; left:34%; top:66%; width:12%; height:14%; background:#4f5b51; box-shadow:inset 0 0 0 2px #212a23; }
+body.shell-v2 .scene[data-room="vault"] .vt-safe { position:absolute; z-index:3; left:64%; top:60%; width:18%; height:25%; background:#485652; box-shadow:inset 0 0 0 2px #1e2a27; }
+body.shell-v2 .scene[data-room="vault"] .vt-door { position:absolute; z-index:2; left:2%; top:27%; width:7%; height:40%; background:#354541; }
+body.shell-v2 .scene[data-room="dorm"] #room { filter:grayscale(.5) sepia(.1) hue-rotate(140deg) brightness(.66); }
+body.shell-v2 .scene[data-room="dorm"] .dm-bed { position:absolute; z-index:3; left:14%; top:68%; width:30%; height:16%; background:#8d9182; }
+body.shell-v2 .scene[data-room="dorm"] .dm-locker { position:absolute; z-index:3; left:50%; top:28%; width:16%; height:52%; background:#4b5a55; box-shadow:inset 0 0 0 2px #202b27; }
+body.shell-v2 .scene[data-room="dorm"] .dm-hook { position:absolute; z-index:4; left:76%; top:38%; width:8%; height:20%; }
+body.shell-v2 .scene[data-room="dorm"] .dm-hook::after { content:""; position:absolute; left:40%; top:8%; width:4%; height:34%; background:#889a94; border-radius:3px; }
+body.shell-v2 .scene[data-room="dorm"] .dm-window { position:absolute; z-index:1; left:58%; top:16%; width:22%; height:22%; background:#345155; border:5px solid #2d3b39; }
+body.shell-v2 .scene[data-room="dorm"] .dm-door { position:absolute; z-index:2; left:2%; top:27%; width:7%; height:40%; background:#344542; }
+
+/* per-room structural tint */
+body.shell-v2 .scene[data-room]::before {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: .55;
+  background: repeating-linear-gradient(90deg, rgba(185,210,211,.05) 0 1px, transparent 1px 9%),
+    linear-gradient(180deg, rgba(10,22,26,.18), transparent 44%, rgba(3,8,10,.5));
+}
+body.shell-v2 .scene[data-room="archive"]::before {
+  background: repeating-linear-gradient(90deg, rgba(190,190,150,.08) 0 2px, transparent 2px 14%),
+    repeating-linear-gradient(0deg, rgba(120,105,70,.08) 0 1px, transparent 1px 10%),
+    linear-gradient(180deg, rgba(35,30,18,.2), rgba(5,10,10,.55));
+  opacity: .7;
+}
+body.shell-v2 .scene[data-room="antenna"]::before {
+  background: repeating-linear-gradient(115deg, rgba(210,235,238,.08) 0 1px, transparent 1px 24px),
+    linear-gradient(180deg, rgba(195,225,232,.16), transparent 38%, rgba(4,12,15,.68));
+}
+body.shell-v2 .scene[data-room="generator"]::before {
+  background: repeating-linear-gradient(90deg, rgba(20,28,25,.3) 0 6px, transparent 6px 34px),
+    linear-gradient(180deg, rgba(5,12,10,.4), rgba(4,8,7,.7));
+}
+body.shell-v2 .scene[data-room="clinic"]::before,
+body.shell-v2 .scene[data-room="cold"]::before,
+body.shell-v2 .scene[data-room="lab"]::before {
+  background: repeating-linear-gradient(0deg, rgba(205,225,218,.06) 0 1px, transparent 1px 9%),
+    repeating-linear-gradient(90deg, rgba(205,225,218,.045) 0 1px, transparent 1px 9%),
+    linear-gradient(180deg, rgba(6,20,22,.24), rgba(3,8,10,.55));
+}
+body.shell-v2 .scene[data-room="office2"]::before,
+body.shell-v2 .scene[data-room="dorm"]::before,
+body.shell-v2 .scene[data-room="vault"]::before {
+  background: repeating-linear-gradient(90deg, rgba(170,155,112,.06) 0 2px, transparent 2px 12%),
+    linear-gradient(180deg, rgba(30,27,19,.18), rgba(4,9,10,.56));
+}
+
+/* 终章：一次性结案报告 */
+body.shell-v2 .panel-final { width:min(760px,94vw); max-height:90vh; display:flex; flex-direction:column; }
+body.shell-v2 .panel-final .judge-q { margin-bottom:6px; }
+body.shell-v2 #final-form { text-align:left; overflow:auto; padding:6px 2px 10px; display:flex; flex-direction:column; gap:14px; }
+body.shell-v2 .final-section { border:1px solid rgba(120,180,180,.22); background:rgba(5,20,23,.48); padding:12px 14px; }
+body.shell-v2 .final-owner { font-size:11px; letter-spacing:.18em; color:#9bd8d4; margin-bottom:10px; }
+body.shell-v2 .final-field { margin:10px 0 12px; }
+body.shell-v2 .final-field-label { font-size:12px; color:#b9d7d6; margin-bottom:6px; }
+body.shell-v2 .final-chips { display:flex; flex-wrap:wrap; gap:6px; }
+body.shell-v2 .final-chip { border:1px solid rgba(137,180,180,.32); background:rgba(11,31,34,.7); color:#d6e8e6; padding:6px 9px; font-size:12px; cursor:pointer; }
+body.shell-v2 .final-chip:hover { border-color:rgba(154,241,233,.7); }
+body.shell-v2 .final-chip.on { border-color:#9af1e9; background:rgba(70,153,148,.35); color:#fff; }
+body.shell-v2 .final-chip:disabled { opacity:.45; cursor:default; }
+body.shell-v2 .final-note { font-size:11px; color:#7f9e9d; margin-top:8px; }
+body.shell-v2 #btn-final-sign { margin-top:10px; align-self:flex-end; }
+body.shell-v2 .final-wait { min-height:18px; }
+
+/* 所有门统一落到同一地平线，避免门悬空 */
+body.shell-v2 .scene[data-room] .o-door,
+body.shell-v2 .scene[data-room] .lb-door1,
+body.shell-v2 .scene[data-room] .lb-door2,
+body.shell-v2 .scene[data-room] .rd-door,
+body.shell-v2 .scene[data-room] .cl-door1,
+body.shell-v2 .scene[data-room] .cl-door2,
+body.shell-v2 .scene[data-room] .cd-door,
+body.shell-v2 .scene[data-room] .lb2-door,
+body.shell-v2 .scene[data-room] .ms-door,
+body.shell-v2 .scene[data-room] .o2-door1,
+body.shell-v2 .scene[data-room] .o2-door2,
+body.shell-v2 .scene[data-room] .an-door,
+body.shell-v2 .scene[data-room] .gn-door,
+body.shell-v2 .scene[data-room] .ar-door1,
+body.shell-v2 .scene[data-room] .ar-door2,
+body.shell-v2 .scene[data-room] .vt-door,
+body.shell-v2 .scene[data-room] .dm-door { top:18% !important; height:69% !important; bottom:auto !important; }
+
+/* 让立在地上的物件有接触阴影，减少漂浮感 */
+body.shell-v2 .scene .obj { filter: drop-shadow(0 5px 4px rgba(0,0,0,.35)); }
+
+/* Blender 生成的道具资产：替换纯 CSS 家具，但保留热点容器、标签和点击区域 */
+body.shell-v2 .obj.has-asset {
+  background: transparent var(--prop-asset) center bottom / contain no-repeat !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  clip-path: none !important;
+  border-radius: 0 !important;
+  filter: drop-shadow(0 7px 6px rgba(0, 0, 0, .46));
+}
+body.shell-v2 .obj.has-asset > *:not(.tag) {
+  display: none !important;
+}
+body.shell-v2 .obj.has-asset::before,
+body.shell-v2 .obj.has-asset::after {
+  display: none !important;
+}
+body.shell-v2 .obj.has-asset > .tag {
+  z-index: 20;
+}
+
+/* 家具类资产填满原来的占位框，避免 contain 造成缩水 */
+body.shell-v2 .obj.has-asset[data-asset="desk"],
+body.shell-v2 .obj.has-asset[data-asset="table"],
+body.shell-v2 .obj.has-asset[data-asset="bed"],
+body.shell-v2 .obj.has-asset[data-asset="cabinet"],
+body.shell-v2 .obj.has-asset[data-asset="drawers"],
+body.shell-v2 .obj.has-asset[data-asset="bench"],
+body.shell-v2 .obj.has-asset[data-asset="fume"],
+body.shell-v2 .obj.has-asset[data-asset="shelf"],
+body.shell-v2 .obj.has-asset[data-asset="safe"],
+body.shell-v2 .obj.has-asset[data-asset="engine"],
+body.shell-v2 .obj.has-asset[data-asset="cans"],
+body.shell-v2 .obj.has-asset[data-asset="locker"],
+body.shell-v2 .obj.has-asset[data-asset="rack"],
+body.shell-v2 .obj.has-asset[data-asset="console"],
+body.shell-v2 .obj.has-asset[data-asset="board"],
+body.shell-v2 .obj.has-asset[data-asset="intake"],
+body.shell-v2 .obj.has-asset[data-asset="box"],
+body.shell-v2 .obj.has-asset[data-asset="level"],
+body.shell-v2 .obj.has-asset[data-asset="wrench"],
+body.shell-v2 .obj.has-asset[data-asset="toolbox"],
+body.shell-v2 .obj.has-asset[data-asset="log"],
+body.shell-v2 .obj.has-asset[data-asset="tapes"],
+body.shell-v2 .obj.has-asset[data-asset="drawer"],
+body.shell-v2 .obj.has-asset[data-asset="mast"] {
+  background-size: 100% 100% !important;
+}
+
+
+/* 尸体：Blender 生成的多角度图覆盖 SVG；没有血泊，符合死后补击 */
+body.shell-v2 .body-wrap.has-photo .body-svg { display: none; }
+body.shell-v2 .body-photo { display: block; width: 100%; height: 100%; object-fit: contain; filter: saturate(.78) contrast(1.06) brightness(.82); }
+body.shell-v2 .exam-tilt .body-wrap { aspect-ratio: 2 / 1; }
+body.shell-v2 .exam-tilt .body-photo { object-fit: contain; }
+
+body.shell-v2 .o-body .body-photo,
+body.shell-v2 .cd-body .body-photo { object-fit: fill; }
+
+/* 不提示哪些物件能点；点过之后也不变灰、不变透明 */
+body.shell-v2 .hot:hover { filter: none !important; }
+body.shell-v2 .hot.is-live::after,
+body.shell-v2 .obj.has-asset.is-live::after { display: none !important; content: none !important; animation: none !important; }
+body.shell-v2 .hot:hover .tag,
+body.shell-v2 .obj:hover .tag,
+body.shell-v2 .hot.is-live .tag,
+body.shell-v2 .hot.is-live:hover .tag { display: none !important; opacity: 0 !important; }
+body.shell-v2 .props-layer .hot:not(:has(.tag)):hover::before { display: none !important; content: none !important; }
+body.shell-v2 .hot.taken { opacity: 1 !important; filter: none !important; }
+body.shell-v2 .hot.gone { display: block !important; opacity: 1 !important; filter: none !important; }
+body.shell-v2 .hot.glinting { animation: none !important; }
+
+/* 最终约束：不显示可点击高亮，不因拿取而变淡 */
+body.shell-v2 .hot,
+body.shell-v2 .hot:hover,
+body.shell-v2 .hot.is-live {
+  cursor: url("/assets/cursors/item.png") 15 15, pointer !important;
+  outline: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+body.shell-v2 .hot::before,
+body.shell-v2 .hot::after,
+body.shell-v2 .hot:hover::before,
+body.shell-v2 .hot:hover::after,
+body.shell-v2 .hot.is-live::before,
+body.shell-v2 .hot.is-live::after {
+  display: none !important;
+  content: none !important;
+  animation: none !important;
+}
+body.shell-v2 .hot > .tag,
+body.shell-v2 .hot:hover > .tag { display: none !important; opacity: 0 !important; }
+
+/* 对话肖像：AI 写实头像叠在原本的 SVG 立绘上；加载失败自动退回 SVG */
+body.shell-v2 .ask-portrait { position: relative; overflow: hidden; }
+body.shell-v2 .ask-portrait .portrait-ai { position: absolute; inset: 0; }
+body.shell-v2 .ask-portrait .portrait-ai > svg { width: 100%; height: 100%; display: block; }
+body.shell-v2 .ask-portrait .portrait-photo {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  opacity: 0; transition: opacity .3s ease;
+  filter: grayscale(1) contrast(1.16) brightness(.8) sepia(.12);
+}
+body.shell-v2 .ask-portrait .portrait-photo.loaded { opacity: 1; }
+
+/* 角色选择卡上的 AI 人物像 */
+body.shell-v2 .role-card .role-photo {
+  position: absolute; right: -8%; bottom: -12%; width: 62%; height: 120%;
+  object-fit: cover; object-position: 50% 22%; opacity: .5;
+  filter: grayscale(1) contrast(1.18) brightness(.68) sepia(.1);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 34%, #000 100%), linear-gradient(0deg, transparent 0, #000 22%, #000 100%);
+  -webkit-mask-composite: source-in; mask-composite: intersect; pointer-events: none;
+}
+body.shell-v2 .role-card > span { position: relative; z-index: 2; }
+
+/* 有区分度的场景光标：人 = 观察徽记，物 = 放大镜，门 = 方向箭 */
+body.shell-v2 .actor.talkable,
+body.shell-v2 .actor.talkable:hover { cursor: url("/assets/cursors/person.png") 16 16, pointer !important; }
+body.shell-v2 .role-card,
+body.shell-v2 .o-door, body.shell-v2 .lb-door1, body.shell-v2 .lb-door2,
+body.shell-v2 .rd-door, body.shell-v2 .cl-door1, body.shell-v2 .cl-door2,
+body.shell-v2 .cd-door, body.shell-v2 .lb2-door, body.shell-v2 .ms-door,
+body.shell-v2 .o2-door1, body.shell-v2 .o2-door2, body.shell-v2 .an-door,
+body.shell-v2 .gn-door, body.shell-v2 .ar-door1, body.shell-v2 .ar-door2,
+body.shell-v2 .vt-door, body.shell-v2 .dm-door {
+  cursor: url("/assets/cursors/door.png") 10 16, pointer !important;
+}
+
+/* 验尸分区改为明确的三枚部位按钮，避免在遗体图上画错位的框 */
+body.shell-v2 .exam-parts {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px;
+}
+body.shell-v2 .exam-part {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  padding: 9px 11px; text-align: left; border-radius: 3px;
+  border: 1px solid rgba(143, 190, 198, .2);
+  background: linear-gradient(180deg, rgba(18, 33, 36, .9), rgba(10, 19, 21, .9));
+  color: #d8e2dc; cursor: pointer; transition: .16s ease;
+}
+body.shell-v2 .exam-part span { font-size: 13px; letter-spacing: .06em; }
+body.shell-v2 .exam-part em {
+  font-style: normal; font-size: 10px; letter-spacing: .08em; color: #748d8c;
+}
+body.shell-v2 .exam-part:hover { border-color: rgba(188, 224, 218, .55); background: rgba(24, 42, 44, .95); }
+body.shell-v2 .exam-part.done { border-color: rgba(183, 211, 168, .48); background: rgba(30, 43, 34, .7); }
+body.shell-v2 .exam-part.done em { color: #b7d3a8; }
+
+/* 遗体按发现时平躺在地面上；用接触阴影代替验尸台 */
+body.shell-v2 .body-wrap.has-photo { position: relative; }
+body.shell-v2 .body-wrap.has-photo::after {
+  content: ""; position: absolute; z-index: 0; left: 13%; right: 8%; bottom: 9%; height: 13%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,.62), rgba(0,0,0,.22) 55%, transparent 78%);
+  pointer-events: none;
+}
+body.shell-v2 .body-wrap.has-photo .body-photo { position: relative; z-index: 1; }
+
+/* 人物肖像按“档案照片”处理成黑白颗粒，和现场的平面画风区分但不抢风格 */
+body.shell-v2 .ask-portrait::before {
+  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: .18;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+}
+body.shell-v2 .ask-portrait .portrait-tag {
+  position: absolute; z-index: 3; left: 8px; top: 7px; padding: 1px 5px;
+  font-size: 9px; letter-spacing: .16em; color: rgba(220, 231, 224, .65);
+  border: 1px solid rgba(220, 231, 224, .18); background: rgba(4, 10, 12, .55);
+}
+
+/* 3D 低多边形人物层：真正立体的角色，隐藏原来的纸片 SVG */
+body.shell-v2 #scene .actors-3d {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  z-index: 9; pointer-events: none; display: block;
+}
+body.shell-v2 #scene.scene-3d .actor .actor-flip,
+body.shell-v2 #scene.scene-3d .actor .actor-shadow {
+  opacity: 0 !important; visibility: hidden !important; pointer-events: none !important;
+}
+body.shell-v2 #scene.scene-3d .actor { background: transparent !important; }
+
+/* 站内电梯与楼层图 */
+body.shell-v2 .panel-elevator { width: min(760px, 92vw); }
+body.shell-v2 .elevator-body {
+  display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 14px;
+  padding: 4px 0 2px;
+}
+body.shell-v2 .elevator-floors { display: flex; flex-direction: column; gap: 6px; }
+body.shell-v2 .elevator-floor {
+  position: relative; display: flex; align-items: baseline; gap: 7px;
+  padding: 9px 10px; text-align: left; cursor: pointer;
+  border: 1px solid rgba(143,190,198,.16); border-radius: 3px;
+  background: rgba(10,20,22,.65); color: #b9cbc8;
+}
+body.shell-v2 .elevator-floor b { font-size: 15px; color: #e9dfc8; letter-spacing: .06em; }
+body.shell-v2 .elevator-floor span { font-size: 10px; color: #667f7d; }
+body.shell-v2 .elevator-floor i { position: absolute; right: 9px; top: 50%; width: 5px; height: 5px; border-radius: 50%; transform: translateY(-50%); background: #37484a; }
+body.shell-v2 .elevator-floor i.live { background: #c8a85a; box-shadow: 0 0 8px rgba(200,168,90,.55); }
+body.shell-v2 .elevator-floor.on { border-color: rgba(218,182,98,.62); background: rgba(37,45,42,.9); }
+body.shell-v2 .elevator-map-wrap { min-width: 0; border-left: 1px solid rgba(143,190,198,.12); padding-left: 16px; }
+body.shell-v2 .elevator-map { position: relative; min-height: 260px; padding: 16px 16px 16px 38px; background: radial-gradient(circle at 40% 50%, rgba(45,72,73,.18), transparent 70%); border: 1px solid rgba(143,190,198,.12); border-radius: 4px; }
+body.shell-v2 .elevator-map-floor { position: relative; z-index: 2; }
+body.shell-v2 .emf-label { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; color: #d9cfb8; font-size: 16px; letter-spacing: .1em; }
+body.shell-v2 .emf-label small { font-size: 10px; color: #6a8481; letter-spacing: .12em; }
+body.shell-v2 .emf-rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+body.shell-v2 .elevator-room {
+  display: flex; justify-content: space-between; align-items: center; gap: 7px;
+  padding: 9px 9px; border: 1px solid rgba(143,190,198,.16); border-radius: 3px;
+  background: rgba(9,17,19,.7); color: #c8d5d1; cursor: pointer; text-align: left;
+}
+body.shell-v2 .elevator-room span { font-size: 12px; }
+body.shell-v2 .elevator-room em { font-style: normal; font-size: 9px; letter-spacing: .05em; color: #738b88; }
+body.shell-v2 .elevator-room.open:hover, body.shell-v2 .elevator-room.selected { border-color: rgba(199,219,191,.58); background: rgba(29,45,43,.8); }
+body.shell-v2 .elevator-room.you { border-color: rgba(194,160,84,.58); }
+body.shell-v2 .elevator-room.you em { color: #d2b46c; }
+body.shell-v2 .elevator-room.peer { border-color: rgba(115,183,175,.55); }
+body.shell-v2 .elevator-room.peer em { color: #8bc7bd; }
+body.shell-v2 .elevator-room.locked { opacity: .42; cursor: not-allowed; }
+body.shell-v2 .elevator-shaft { position: absolute; left: 14px; top: 16px; bottom: 16px; width: 10px; border-left: 1px solid rgba(143,190,198,.2); border-right: 1px solid rgba(143,190,198,.2); }
+body.shell-v2 .elevator-shaft span { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%) rotate(-90deg); font-size: 8px; letter-spacing: .18em; color: #5c7472; }
+body.shell-v2 .elevator-legend { display: flex; gap: 14px; padding-top: 10px; font-size: 10px; color: #6e8784; }
+body.shell-v2 .elevator-legend .you::before, body.shell-v2 .elevator-legend .peer::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; background: #c2a054; }
+body.shell-v2 .elevator-legend .peer::before { background: #73b7af; }
+body.shell-v2 .elevator-legend .locked::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border: 1px solid #4a5d5b; }
+body.shell-v2 .elevator-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid rgba(143,190,198,.12); padding-top: 12px; margin-top: 8px; }
+body.shell-v2 .elevator-note { font-size: 11px; color: #6e8784; letter-spacing: .06em; }
+body.shell-v2 .elevator-actions { display: flex; gap: 8px; }
+body.shell-v2 .elevator-end .panel-end { border-color: rgba(143,190,198,.2); }
+body.shell-v2 .elevator-end #end-kicker { color: #9fb7b1; }
+body.shell-v2 .elevator-end #end-title { letter-spacing: .12em; }
+@media (max-width: 720px) {
+  body.shell-v2 .panel-elevator .elevator-body { grid-template-columns: 1fr; }
+  body.shell-v2 .panel-elevator .elevator-map-wrap { border-left: 0; padding-left: 0; }
+}
+
+body.shell-v2 .conclude:empty { display: none; }
+
+/* 所有房间门贴墙落地：取消物件投影，门底压到地面 */
+body.shell-v2 .scene .obj[class*="door"] {
+  filter: none !important;
+  top: auto !important;
+  bottom: 39% !important;
+  height: 34% !important;
+  transform: none !important;
+  border-radius: 2px 2px 0 0;
+  box-shadow: inset 0 0 0 3px rgba(74, 93, 94, .72), inset -8px 0 8px rgba(0, 0, 0, .38), 0 0 0 1px rgba(0,0,0,.5) !important;
+}
+body.shell-v2 .scene .obj[class*="door"]::after {
+  right: 9%; top: 51%; width: 5.5%; height: 2.8%;
+}
+
+/* 房间墙上的电梯呼叫面板（不是悬浮物件） */
+body.shell-v2 .scene .elevator-call {
+  position: absolute; z-index: 7; right: 2.4%; top: 7%; width: 5.4%; height: 14%;
+  padding: 0; border: 1px solid #5a6e70; border-radius: 2px;
+  background: linear-gradient(145deg, #2f3e42, #131e22 62%, #0b1316);
+  box-shadow: inset 0 0 0 2px #1a272b, inset 0 1px 0 rgba(210,235,230,.16), 0 3px 8px rgba(0,0,0,.5);
+  cursor: url("/assets/cursors/door.png") 10 16, pointer !important;
+  pointer-events: auto !important;
+  touch-action: manipulation;
+}
+body.shell-v2 .scene .elevator-call:hover { border-color: #d1b26b; }
+body.shell-v2 .scene .elevator-call::before {
+  content: "ELEV"; position: absolute; left: 50%; top: 11%; transform: translateX(-50%);
+  font-size: 8px; letter-spacing: .12em; color: #c9b06a;
+}
+body.shell-v2 .scene .elevator-call::after {
+  content: ""; position: absolute; left: 50%; top: 46%; width: 36%; aspect-ratio: 1;
+  transform: translateX(-50%); border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #ead28d, #9f7a38 62%, #4e3a1b);
+  box-shadow: 0 0 0 2px #1b2627, 0 0 9px rgba(220,183,96,.28);
+}
+body.shell-v2 .scene .elevator-call:hover::after { box-shadow: 0 0 0 2px #1b2627, 0 0 14px rgba(234,202,120,.5); }
+
+/* 电梯按钮特写：金属面板 + 圆形楼层按钮 */
+body.shell-v2 .elevator-floors {
+  position: relative; display: grid; grid-template-columns: repeat(2, 64px); gap: 13px;
+  align-content: start; justify-content: center; padding: 30px 12px 16px;
+  min-height: 254px; border-radius: 5px;
+  background:
+    radial-gradient(ellipse at 30% 0%, rgba(220,235,230,.12), transparent 55%),
+    repeating-linear-gradient(105deg, rgba(255,255,255,.035) 0 1px, transparent 1px 4px),
+    linear-gradient(145deg, #39484a, #1b282b 55%, #111b1e);
+  border: 1px solid rgba(143,190,198,.25);
+  box-shadow: inset 0 0 0 3px #101a1d, inset 0 1px 0 rgba(255,255,255,.1), 0 5px 14px rgba(0,0,0,.5);
+}
+body.shell-v2 .elevator-floors::before {
+  content: "FLOOR SELECT"; position: absolute; left: 50%; top: 9px; transform: translateX(-50%);
+  font-size: 8px; letter-spacing: .18em; color: #b9a879;
+}
+body.shell-v2 .elevator-floor {
+  width: 64px; height: 64px; padding: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 1px; border-radius: 50%;
+  border: 2px solid #485d5d; background: radial-gradient(circle at 36% 28%, #303f3e, #111a1b 72%);
+  box-shadow: inset 0 1px 2px rgba(255,255,255,.12), inset 0 -3px 5px rgba(0,0,0,.6), 0 2px 3px rgba(0,0,0,.45);
+  color: #d6c79f;
+}
+body.shell-v2 .elevator-floor b { font-size: 15px; letter-spacing: .05em; color: #e5d6a9; }
+body.shell-v2 .elevator-floor span { font-size: 8px; letter-spacing: .02em; color: #718683; }
+body.shell-v2 .elevator-floor i { position: static; width: 4px; height: 4px; margin-top: 1px; background: #354747; }
+body.shell-v2 .elevator-floor i.live { background: #d5b56a; box-shadow: 0 0 6px rgba(213,181,106,.6); }
+body.shell-v2 .elevator-floor.on {
+  border-color: #d1b26b;
+  box-shadow: 0 0 0 2px rgba(209,178,107,.25), inset 0 0 12px rgba(209,178,107,.2), 0 2px 4px rgba(0,0,0,.5);
+  background: radial-gradient(circle at 38% 30%, #4a4634, #1c1c16 72%);
+}
+
+/* 门材质：资产本身带透明窗，补上实心门板与门框 */
+body.shell-v2 .scene .obj[class*="door"] {
+  background-color: #1c2a2e !important;
+  background-size: 100% 100% !important;
+  background-position: center !important;
+}
+body.shell-v2 .scene .obj[class*="door"]::before {
+  background: linear-gradient(180deg, #223237, #131f23 58%, #0d1619) !important;
+  box-shadow: inset 0 0 0 2px #0a1215, inset 0 2px 0 rgba(207, 226, 220, .08) !important;
+}
+body.shell-v2 .scene .obj[class*="door"]::after {
+  background: radial-gradient(circle at 35% 35%, #e6c37a 0 42%, #9f7a38 100%) !important;
+}
+
+/* 墙上的完整电梯门：双扇金属门、楼层灯、门缝和轿厢按钮 */
+body.shell-v2 .scene .elevator-door {
+  position: absolute; z-index: 4; left: 72%; bottom: 39%; width: 9%; height: 34%;
+  padding: 0; border: 2px solid #53686a; border-radius: 2px 2px 0 0;
+  background:
+    linear-gradient(90deg, #243438 0 48%, #0b1316 48% 52%, #243438 52% 100%),
+    linear-gradient(180deg, #42565a, #1b292d 48%, #0e181c);
+  box-shadow: inset 0 0 0 2px #111c1f, inset 0 2px 0 rgba(215,235,230,.12), 0 3px 10px rgba(0,0,0,.45);
+  pointer-events: auto !important; touch-action: manipulation;
+  cursor: url("/assets/cursors/door.png") 10 16, pointer !important;
+}
+body.shell-v2 .scene .elevator-door::before {
+  content: ""; position: absolute; inset: 5% 4%; border-radius: 1px;
+  background: linear-gradient(90deg, rgba(255,255,255,.055), transparent 24%, transparent 76%, rgba(0,0,0,.28));
+  pointer-events: none;
+}
+body.shell-v2 .scene .elevator-door::after {
+  content: ""; position: absolute; left: 50%; top: 42%; width: 3px; height: 7%; transform: translateX(-50%);
+  background: #0a0e0f; box-shadow: 0 0 0 1px rgba(180,200,196,.12); pointer-events: none;
+}
+body.shell-v2 .scene .elevator-door .ed-sign {
+  position: absolute; left: 50%; top: 6%; transform: translateX(-50%);
+  font-size: 7px; letter-spacing: .16em; color: #cbb276; z-index: 2;
+}
+body.shell-v2 .scene .elevator-door .ed-floor {
+  position: absolute; left: 50%; top: 15%; transform: translateX(-50%);
+  min-width: 18px; padding: 1px 3px; font-size: 7px; letter-spacing: .1em; text-align: center;
+  color: #d9c386; background: #0c1415; border: 1px solid rgba(190,205,195,.22); border-radius: 1px; z-index: 2;
+}
+body.shell-v2 .scene .elevator-door .ed-seam {
+  position: absolute; left: 50%; top: 4%; bottom: 0; width: 1px; transform: translateX(-50%);
+  background: rgba(0,0,0,.65); z-index: 1;
+}
+body.shell-v2 .scene .elevator-door .ed-handle {
+  position: absolute; left: 12%; top: 60%; width: 5px; height: 5%; border-radius: 2px;
+  background: #9c8651; box-shadow: 0 0 0 1px #312b1b; z-index: 3;
+}
+body.shell-v2 .scene .elevator-door:hover { border-color: #d1b26b; }
+
+/* 档案室暗门与夹层暗室 */
+body.shell-v2 .scene[data-room="archive"] .ar-secret {
+  position: absolute; z-index: 3; left: 30%; bottom: 39%; width: 7.5%; height: 32%;
+  background: linear-gradient(90deg, #202b2b, #313d3a 48%, #151f1e);
+  border: 1px solid #53645d; box-shadow: inset 0 0 0 2px #0d1514, inset -8px 0 8px rgba(0,0,0,.35);
+  cursor: url("/assets/cursors/door.png") 10 16, pointer !important;
+}
+body.shell-v2 .scene[data-room="archive"] .ar-secret::before {
+  content: ""; position: absolute; left: 30%; right: 30%; top: 12%; bottom: 10%;
+  border-left: 1px solid rgba(190,210,200,.16); border-right: 1px solid rgba(0,0,0,.5);
+}
+body.shell-v2 .scene[data-room="archive"] .ar-secret::after {
+  content: "暗"; position: absolute; left: 50%; top: 7%; transform: translateX(-50%);
+  font-size: 8px; letter-spacing: .1em; color: #7f958d;
+}
+body.shell-v2 .scene[data-room="archive"] .hr-wall {
+  position: absolute; z-index: 1; left: 0; right: 0; bottom: 34%; height: 44%;
+  background: repeating-linear-gradient(90deg, rgba(120,140,130,.035) 0 2px, transparent 2px 38px);
+}
+body.shell-v2 .scene[data-room="archive"] .hr-cache {
+  position: absolute; z-index: 4; left: 44%; bottom: 35%; width: 11%; height: 13%;
+  background: #4d5041; box-shadow: inset 0 0 0 2px #20251c, 0 4px 8px rgba(0,0,0,.4);
+}
+body.shell-v2 .scene[data-room="archive"] .hr-radio {
+  position: absolute; z-index: 4; left: 66%; bottom: 38%; width: 14%; height: 20%;
+  background: #37413d; box-shadow: inset 0 0 0 2px #18211d;
+}
+body.shell-v2 .scene[data-room="archive"] .hr-radio .hrr-dial { position:absolute; left:12%; top:16%; width:22%; aspect-ratio:1; border-radius:50%; background:#7e865d; }
+body.shell-v2 .scene[data-room="archive"] .hr-door {
+  position: absolute; z-index: 4; left: 2%; bottom: 38%; width: 7%; height: 34%;
+  background: #25312e; box-shadow: inset 0 0 0 2px #101816;
+}
+
+/* 暗门数字锁 */
+body.shell-v2 .panel-puzzle { width: min(390px, 86vw); }
+body.shell-v2 .puzzle-hint { margin: 2px 0 14px; font-size: 12px; color: #8ca29b; line-height: 1.8; }
+body.shell-v2 .puzzle-display {
+  height: 54px; display: flex; align-items: center; justify-content: center; gap: 12px;
+  margin-bottom: 14px; border: 1px solid rgba(143,190,198,.22); border-radius: 3px;
+  background: #0b1415; color: #d7bb76; font: 24px/1 ui-monospace, Consolas, monospace;
+  letter-spacing: .35em; text-shadow: 0 0 10px rgba(215,187,118,.25);
+}
+body.shell-v2 .puzzle-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+}
+body.shell-v2 .puzzle-grid button {
+  min-height: 48px; border: 1px solid rgba(143,190,198,.2); border-radius: 3px;
+  background: linear-gradient(180deg, #1b2a2c, #0e191b); color: #d5c6a3;
+  font-size: 16px; cursor: pointer;
+}
+body.shell-v2 .puzzle-grid button:hover { border-color: rgba(207,181,112,.6); background: #223233; }
+body.shell-v2 .puzzle-grid button[data-num="enter"], body.shell-v2 .puzzle-grid button[data-num="clear"] { font-size: 12px; color: #9eb8b0; }
+body.shell-v2 .puzzle-result { min-height: 18px; margin: 12px 0 0; font-size: 11px; color: #b58d61; }
+
+body.shell-v2 .elevator-floor.locked { opacity: .32; cursor: not-allowed; border-style: dashed; }
+body.shell-v2 .elevator-floor.locked:hover { border-color: rgba(143,190,198,.16); }
+
+/* 第二道暗门：宿舍衣柜后的旧管井 */
+body.shell-v2 .scene[data-room="dorm"] .dm-secret {
+  position: absolute; z-index: 3; left: 91%; bottom: 39%; width: 5.5%; height: 30%;
+  background: linear-gradient(90deg, #202b2b, #303b38 48%, #151f1e);
+  border: 1px solid #4d5d56; box-shadow: inset 0 0 0 2px #0d1514, inset -6px 0 6px rgba(0,0,0,.35);
+  cursor: url("/assets/cursors/door.png") 10 16, pointer !important;
+}
+body.shell-v2 .scene[data-room="dorm"] .dm-secret::after {
+  content: "1987"; position: absolute; left: 50%; top: 8%; transform: translateX(-50%);
+  font-size: 6px; letter-spacing: .06em; color: #7f958d;
+}
+body.shell-v2 .scene[data-room="dorm"] .h2-pipe {
+  position: absolute; z-index: 1; left: 18%; bottom: 34%; width: 64%; height: 24%;
+  border-top: 6px solid #3d4744; border-bottom: 5px solid #242d2b;
+  background: repeating-linear-gradient(90deg, rgba(150,160,145,.05) 0 2px, transparent 2px 34px);
+}
+body.shell-v2 .scene[data-room="dorm"] .h2-note {
+  position: absolute; z-index: 4; left: 38%; bottom: 36%; width: 9%; height: 8%;
+  background: #5d5a45; box-shadow: inset 0 0 0 2px #23251b;
+}
+body.shell-v2 .scene[data-room="dorm"] .h2-photo {
+  position: absolute; z-index: 4; left: 60%; bottom: 40%; width: 7%; height: 12%;
+  background: #b8ad8d; box-shadow: inset 0 0 0 2px #2a271e; transform: rotate(-4deg);
+}
+body.shell-v2 .scene[data-room="dorm"] .h2-door {
+  position: absolute; z-index: 4; left: 2%; bottom: 39%; width: 6.5%; height: 30%;
+  background: #25312e; box-shadow: inset 0 0 0 2px #101816;
+}
+
+/* 暗门打开动画：门扇滑进墙里，留出黑口 */
+body.shell-v2 .scene .ar-secret.opening { animation: secret-open 900ms cubic-bezier(.2,.8,.2,1) forwards; }
+body.shell-v2 .scene .dm-secret.opening { animation: secret-open 900ms cubic-bezier(.2,.8,.2,1) forwards; }
+body.shell-v2 .scene .ar-secret.open, body.shell-v2 .scene .dm-secret.open { opacity: .12; transform: translateX(-72%); pointer-events: auto; }
+@keyframes secret-open {
+  0% { transform: translateX(0); filter: brightness(1); }
+  30% { filter: brightness(1.35); }
+  100% { transform: translateX(-72%); opacity: .12; filter: brightness(.7); }
+}
+
+/* 秘密 / 成就 / 威胁 */
+body.shell-v2 .board-tabs { flex-wrap: wrap; }
+body.shell-v2 .board-tabs [data-board-tab="secrets"], body.shell-v2 .board-tabs [data-board-tab="achievements"] { color: #b8a677; }
+body.shell-v2 .secret-panel, body.shell-v2 .achievement-panel { padding: 4px 2px 10px; }
+body.shell-v2 .secret-head { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; margin-bottom: 14px; }
+body.shell-v2 .board-sec-title { color: #ded3ba; font-size: 15px; letter-spacing: .08em; }
+body.shell-v2 .secret-head p { max-width: 540px; margin: 5px 0 0; font-size: 11px; line-height: 1.7; }
+body.shell-v2 .secret-count { flex: none; color: #d0b46d; font-size: 20px; letter-spacing: .08em; }
+body.shell-v2 .secret-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+body.shell-v2 .secret-card { min-height: 128px; padding: 13px 14px; border: 1px solid rgba(143,190,198,.14); background: rgba(8,16,17,.55); border-radius: 4px; }
+body.shell-v2 .secret-card.got { border-color: rgba(202,168,94,.4); background: rgba(30,29,20,.42); }
+body.shell-v2 .secret-owner { font-size: 10px; color: #d0b46d; letter-spacing: .1em; }
+body.shell-v2 .secret-card h3 { margin: 8px 0 7px; color: #ded4bd; font-size: 14px; letter-spacing: .04em; }
+body.shell-v2 .secret-card p { margin: 0; color: #7f9690; font-size: 11px; line-height: 1.75; }
+body.shell-v2 .side-ending-preview { margin-top: 16px; padding: 13px 15px; border-left: 2px solid #c4a45e; background: rgba(55,45,25,.27); }
+body.shell-v2 .side-ending-preview span { display: block; font-size: 10px; color: #a9905e; letter-spacing: .12em; }
+body.shell-v2 .side-ending-preview b { display: block; margin: 4px 0 6px; color: #e3d1a8; }
+body.shell-v2 .side-ending-preview p { margin: 0; color: #b8ae96; font-size: 12px; line-height: 1.8; }
+body.shell-v2 .secret-empty { color: #6d817d; font-size: 12px; padding: 18px 0; }
+body.shell-v2 .achievement-panel > .muted { margin: 5px 0 16px; font-size: 11px; }
+body.shell-v2 .achievement-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+body.shell-v2 .achievement-card { padding: 13px 14px; border: 1px solid rgba(143,190,198,.14); background: rgba(8,16,17,.5); border-radius: 4px; }
+body.shell-v2 .achievement-card.tier-1 { border-color: rgba(160,125,72,.35); }
+body.shell-v2 .achievement-card.tier-2 { border-color: rgba(184,190,188,.35); }
+body.shell-v2 .achievement-card.tier-3 { border-color: rgba(208,178,104,.62); background: rgba(45,38,21,.32); }
+body.shell-v2 .ach-top { display: flex; justify-content: space-between; color: #8da39b; font-size: 10px; letter-spacing: .1em; }
+body.shell-v2 .ach-top b { color: #cbb273; }
+body.shell-v2 .achievement-card h3 { margin: 8px 0 4px; color: #ded4bd; font-size: 14px; }
+body.shell-v2 .achievement-card p { margin: 0 0 10px; color: #718680; font-size: 10px; }
+body.shell-v2 .ach-progress { height: 3px; background: rgba(143,190,198,.13); overflow: hidden; }
+body.shell-v2 .ach-progress i { display: block; height: 100%; background: #b89a59; }
+body.shell-v2 .ach-foot { display: flex; justify-content: space-between; margin-top: 8px; color: #657b76; font-size: 9px; }
+body.shell-v2 .threat-card { margin-top: 5px; border-color: rgba(191,101,82,.42) !important; background: rgba(48,25,23,.45) !important; }
+body.shell-v2 .threat-card .q-warn { display: block; margin-top: 4px; color: #b47b68; font-size: 9px; letter-spacing: .04em; }
+
+/* 车站平面图：非线性通道 */
+body.shell-v2 .panel-map { width: min(900px, 94vw); }
+body.shell-v2 .map-body { display: grid; grid-template-columns: minmax(0,1fr) 220px; gap: 16px; }
+body.shell-v2 .map-canvas { position: relative; min-height: 390px; padding: 10px; border: 1px solid rgba(143,190,198,.14); border-radius: 4px; background: radial-gradient(circle at 52% 45%, rgba(46,72,70,.16), transparent 72%); overflow: hidden; }
+body.shell-v2 .map-links { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+body.shell-v2 .map-links line { stroke: rgba(142,172,166,.22); stroke-width: 1; stroke-dasharray: 4 5; }
+body.shell-v2 .map-links line.secret { stroke: rgba(198,158,87,.35); stroke-dasharray: 2 4; }
+body.shell-v2 .map-floor { position: relative; z-index: 2; display: flex; align-items: flex-start; gap: 10px; min-height: 72px; padding: 8px 0; border-bottom: 1px solid rgba(143,190,198,.08); }
+body.shell-v2 .map-floor:last-child { border-bottom: 0; }
+body.shell-v2 .map-floor-label { flex: none; width: 66px; padding-top: 7px; }
+body.shell-v2 .map-floor-label b { display: block; color: #d7c69c; font-size: 13px; letter-spacing: .08em; }
+body.shell-v2 .map-floor-label span { display: block; margin-top: 2px; color: #647c77; font-size: 9px; }
+body.shell-v2 .map-floor-nodes { display: flex; flex-wrap: wrap; gap: 7px; }
+body.shell-v2 .map-node { min-width: 86px; padding: 8px 9px; border: 1px solid rgba(143,190,198,.2); border-radius: 3px; background: rgba(9,18,19,.82); color: #b9cfc8; cursor: pointer; text-align: left; }
+body.shell-v2 .map-node b { display: block; font-size: 11px; font-weight: 400; }
+body.shell-v2 .map-node em { display: block; margin-top: 3px; color: #c8ad6c; font-size: 9px; font-style: normal; }
+body.shell-v2 .map-node:hover { border-color: rgba(203,177,112,.6); }
+body.shell-v2 .map-node.you { border-color: rgba(203,177,112,.62); background: rgba(39,36,24,.8); }
+body.shell-v2 .map-node.peer { border-color: rgba(112,184,172,.55); }
+body.shell-v2 .map-node.secret { border-style: dashed; border-color: rgba(196,157,86,.5); }
+body.shell-v2 .map-secret-floor { border-top: 1px dashed rgba(198,160,88,.25); background: rgba(60,44,20,.12); }
+body.shell-v2 .map-info { padding: 4px 0 0 16px; border-left: 1px solid rgba(143,190,198,.12); }
+body.shell-v2 .map-info-title { margin-top: 10px; color: #a98f5b; font-size: 9px; letter-spacing: .14em; }
+body.shell-v2 .map-info p { margin: 5px 0 12px; color: #b6c4bd; font-size: 11px; line-height: 1.7; }
+body.shell-v2 .map-info .map-note { color: #667c76; font-size: 10px; }
+@media (max-width: 760px) { body.shell-v2 .map-body { grid-template-columns: 1fr; } body.shell-v2 .map-info { border-left: 0; border-top: 1px solid rgba(143,190,198,.12); padding: 8px 0 0; } }
+
+/* 章节解锁的隐藏地点 */
+body.shell-v2 .scene .relay-rack { position:absolute; left:58%; bottom:34%; width:22%; height:36%; background:linear-gradient(90deg,#283331,#15201f 55%,#0e1717); box-shadow:inset 0 0 0 2px #43524e, inset 0 0 18px rgba(0,0,0,.6); }
+body.shell-v2 .scene .relay-rack::after { content:""; position:absolute; left:12%; top:14%; width:12%; height:70%; background:repeating-linear-gradient(180deg,#556a5d 0 4px,#1a2523 4px 13px); }
+body.shell-v2 .scene .relay-note { position:absolute; left:34%; bottom:37%; width:9%; height:8%; background:#615b45; box-shadow:inset 0 0 0 2px #24251c; transform:rotate(-3deg); }
+body.shell-v2 .scene .up-pipe { position:absolute; left:24%; bottom:34%; width:56%; height:5%; border-top:5px solid #4a5044; border-bottom:4px solid #20251f; }
+body.shell-v2 .scene .up-mark { position:absolute; left:53%; bottom:39%; width:13%; height:22%; background:rgba(30,36,31,.4); border-left:1px solid rgba(190,180,140,.3); }
+body.shell-v2 .scene .sw-rail { position:absolute; left:48%; bottom:34%; width:24%; height:34%; border-left:4px solid #4a4c40; border-right:4px solid #303329; background:repeating-linear-gradient(180deg,transparent 0 12%,rgba(120,115,90,.18) 12% 13%); }
+body.shell-v2 .scene .sw-ticket { position:absolute; left:70%; bottom:39%; width:7%; height:7%; background:#ada27f; box-shadow:inset 0 0 0 1px #3a3527; transform:rotate(6deg); }
+
+body.shell-v2 .map-links line { stroke: rgba(176,198,190,.42); stroke-width: 1.4; stroke-dasharray: 5 5; filter: drop-shadow(0 0 2px rgba(186,205,195,.18)); }
+body.shell-v2 .map-links line.secret { stroke: rgba(214,173,99,.55); stroke-width: 1.3; stroke-dasharray: 2 4; }
+body.shell-v2 .map-legend { display:flex; gap:12px; margin-top:10px; color:#6c817b; font-size:9px; }
+body.shell-v2 .map-legend i { display:inline-block; width:18px; height:1px; margin-right:4px; vertical-align:middle; background:rgba(176,198,190,.5); }
+body.shell-v2 .map-legend i.secret { background:rgba(214,173,99,.7); }
+
+/* 主控室外：站外雪台 */
+body.shell-v2 .scene[data-room="platform"] { background: linear-gradient(180deg, #071018 0%, #0c1b26 42%, #1d343d 58%, #8ba5aa 59%, #d7e2e0 100%); }
+body.shell-v2 .scene[data-room="platform"] #room,
+body.shell-v2 .scene[data-room="platform"] .room-photo { visibility: hidden !important; }
+body.shell-v2 .scene[data-room="platform"] .lamp-glow { background: radial-gradient(ellipse at 50% 12%, rgba(164,196,204,.2), transparent 62%); }
+body.shell-v2 .scene .snow-sky { position:absolute; inset:0 0 38% 0; z-index:1; background: radial-gradient(ellipse at 72% 24%, rgba(186,207,214,.14), transparent 28%), linear-gradient(180deg, #0a141d, #132a34 68%, #355058); }
+body.shell-v2 .scene .snow-sky::before { content:""; position:absolute; left:12%; bottom:0; width:76%; height:34%; background: radial-gradient(ellipse at 50% 100%, rgba(180,204,208,.18), transparent 70%); }
+body.shell-v2 .scene .snow-ground { position:absolute; left:0; right:0; bottom:0; height:39%; z-index:1; background: linear-gradient(180deg, #9ab2b6 0%, #cedbd9 16%, #b8cac9 48%, #8da5a6 100%); box-shadow: inset 0 10px 30px rgba(15,29,34,.28); }
+body.shell-v2 .scene .snow-ground::after { content:""; position:absolute; inset:0; background: repeating-linear-gradient(105deg, rgba(255,255,255,.1) 0 2px, transparent 2px 38px); opacity:.5; }
+body.shell-v2 .scene .snow-rail { position:absolute; z-index:3; left:-2%; right:-2%; bottom:34%; height:18%; border-top:5px solid #506263; border-bottom:2px solid #27383b; background: repeating-linear-gradient(90deg, transparent 0 12%, #3b4b4e 12% 12.7%, transparent 12.7% 25%); opacity:.9; }
+body.shell-v2 .scene .snow-signal { position:absolute; z-index:4; left:64%; bottom:30%; width:10%; height:22%; background:linear-gradient(90deg,#48595a,#263638 55%,#152326); box-shadow:inset 0 0 0 2px #627574, 0 4px 9px rgba(0,0,0,.35); }
+body.shell-v2 .scene .snow-signal::after { content:""; position:absolute; left:18%; top:15%; width:64%; height:42%; background:repeating-linear-gradient(180deg,#667b78 0 3px,#1c2b2d 3px 10px); }
+body.shell-v2 .scene .snow-prints { position:absolute; z-index:3; left:26%; bottom:16%; width:26%; height:19%; background: radial-gradient(ellipse at 18% 76%, rgba(57,77,80,.55) 0 4%, transparent 5%), radial-gradient(ellipse at 36% 62%, rgba(57,77,80,.48) 0 4%, transparent 5%), radial-gradient(ellipse at 58% 48%, rgba(57,77,80,.42) 0 4%, transparent 5%), radial-gradient(ellipse at 78% 34%, rgba(57,77,80,.35) 0 3.5%, transparent 4.5%); transform:rotate(-12deg); }
+body.shell-v2 .scene .snow-door { position:absolute; z-index:5; left:4%; bottom:35%; width:8%; height:35%; background:linear-gradient(90deg,#293c3e,#1a2a2d 58%,#0c1719); border:2px solid #506466; box-shadow:inset 0 0 0 2px #0d1718, 0 2px 8px rgba(0,0,0,.4); }
+body.shell-v2 .scene .snowfall { position:absolute; inset:0; z-index:2; pointer-events:none; overflow:hidden; opacity:.65; }
+body.shell-v2 .scene .snowfall::before, body.shell-v2 .scene .snowfall::after { content:""; position:absolute; left:-20%; right:-20%; top:-30%; height:120%; background-image: radial-gradient(circle, rgba(240,247,246,.8) 0 1px, transparent 1.5px), radial-gradient(circle, rgba(220,236,234,.55) 0 1.2px, transparent 1.8px); background-size: 73px 91px, 119px 137px; background-position: 0 0, 31px 47px; animation: snow-fall 13s linear infinite; }
+body.shell-v2 .scene .snowfall::after { opacity:.55; animation-duration:21s; animation-delay:-6s; background-size: 151px 173px, 91px 111px; }
+@keyframes snow-fall { from { transform: translate3d(0,-8%,0) rotate(2deg); } to { transform: translate3d(-4%,10%,0) rotate(2deg); } }
+
+body.shell-v2 .scene .snow-station { position:absolute; z-index:2; left:0; bottom:34%; width:23%; height:36%; background:linear-gradient(90deg,#1b2a2e,#2d4042 74%,#111d20); box-shadow:inset -2px 0 0 #516365, inset 0 2px 0 rgba(190,210,205,.08); }
+body.shell-v2 .scene .snow-station::before { content:""; position:absolute; right:10%; top:14%; width:18%; height:8%; background:#0c1518; box-shadow:0 0 0 1px #5d706d, 0 0 10px rgba(212,184,113,.25); }
+body.shell-v2 .scene .snow-station::after { content:"北岭"; position:absolute; left:12%; top:8%; color:#8e9d96; font-size:9px; letter-spacing:.18em; writing-mode:vertical-rl; }
+body.shell-v2 .scene .snow-door { border:3px solid #617273; }
+body.shell-v2 .scene .snow-door::before { content:""; position:absolute; inset:10%; border:1px solid #0d1719; box-shadow:inset 0 0 0 3px #1c2c2f; }
+body.shell-v2 .scene .snow-door::after { content:""; position:absolute; right:12%; top:52%; width:6px; height:6px; border-radius:50%; background:#b0955f; box-shadow:0 0 0 1px #2a2418; }
+body.shell-v2 .scene .snow-signal::before { content:"信号"; position:absolute; left:50%; top:8%; transform:translateX(-50%); color:#b8aa7d; font-size:7px; letter-spacing:.1em; }
+
+/* 雪台外的停摆车厢与护栏缺口 */
+body.shell-v2 .scene .snow-signal { left: 57%; }
+body.shell-v2 .scene .snow-carriage { position:absolute; z-index:4; left:74%; bottom:32%; width:22%; height:23%; background:linear-gradient(180deg,#5f7474 0 12%,#273b3d 12% 78%,#101d20 78%); border:2px solid #4e6465; box-shadow:inset 0 -8px 12px rgba(0,0,0,.5), 0 4px 10px rgba(0,0,0,.35); }
+body.shell-v2 .scene .snow-carriage::before { content:""; position:absolute; left:7%; right:7%; top:28%; height:34%; background:repeating-linear-gradient(90deg,#a6bec0 0 13%,#18282b 13% 17%); opacity:.7; box-shadow:0 -7px 0 rgba(229,240,237,.7); }
+body.shell-v2 .scene .snow-carriage::after { content:"03"; position:absolute; right:7%; top:67%; color:#a9baae; font-size:9px; letter-spacing:.16em; }
+body.shell-v2 .scene .snow-gap { position:absolute; z-index:6; left:38%; bottom:32%; width:7%; height:15%; background:linear-gradient(180deg,transparent,#071012); border-left:2px solid #526665; border-right:2px solid #526665; }
+body.shell-v2 .scene .snow-gap::before { content:""; position:absolute; left:50%; top:8%; width:2px; height:52%; background:#92a5a1; box-shadow:-14px 0 0 #526665, 14px 0 0 #526665; }
+
+/* 停摆车厢内部 */
+body.shell-v2 .scene[data-room="carriage"] { background: linear-gradient(180deg,#071014,#102124 58%,#273738 100%); }
+body.shell-v2 .scene[data-room="carriage"] #room, body.shell-v2 .scene[data-room="carriage"] .room-photo { visibility:hidden !important; }
+body.shell-v2 .scene .car-snow { position:absolute; z-index:1; left:0; right:0; top:0; height:12%; background:linear-gradient(180deg,#dce8e4,#92a9a6 64%,transparent); opacity:.55; }
+body.shell-v2 .scene .car-body { position:absolute; z-index:1; left:0; right:0; bottom:0; height:74%; background:repeating-linear-gradient(90deg,rgba(170,190,180,.035) 0 2px,transparent 2px 58px),linear-gradient(180deg,#2b3b38,#13211f 68%,#0b1413); border-top:6px solid #46524b; }
+body.shell-v2 .scene .car-window { position:absolute; z-index:2; left:12%; right:12%; top:25%; height:22%; background:linear-gradient(180deg,#8da7a6,#3c5557 48%,#1a2b2e); box-shadow:inset 0 0 0 4px #43514c, 0 4px 12px rgba(0,0,0,.4); }
+body.shell-v2 .scene .car-window::after { content:""; position:absolute; inset:0; background:linear-gradient(115deg,transparent 0 35%,rgba(225,238,234,.2) 36% 38%,transparent 39%); }
+body.shell-v2 .scene .car-seat { position:absolute; z-index:3; bottom:18%; width:20%; height:12%; background:#38423b; box-shadow:inset 0 0 0 2px #1c2621, 0 4px 6px rgba(0,0,0,.35); }
+body.shell-v2 .scene .car-seat-a { left:22%; }
+body.shell-v2 .scene .car-seat-b { right:22%; }
+body.shell-v2 .scene .car-log { position:absolute; z-index:4; left:49%; bottom:19%; width:8%; height:7%; background:#b1a785; box-shadow:inset 0 0 0 1px #4d4635; transform:rotate(-4deg); }
+body.shell-v2 .scene .car-door { position:absolute; z-index:4; left:3%; bottom:16%; width:7%; height:44%; background:#1d2b29; border:2px solid #4f615b; box-shadow:inset 0 0 0 2px #0a1211; }
+body.shell-v2 .scene .car-door::after { content:""; position:absolute; right:12%; top:52%; width:4px; height:4px; border-radius:50%; background:#9b8654; }
+
+body.shell-v2 .scene .snow-carriage { background: linear-gradient(180deg,#354b4d,#1a2b2d 45%,#0c1719); overflow:hidden; }
+body.shell-v2 .scene .snow-carriage .sc-body { position:absolute; inset:0; background:
+  linear-gradient(180deg, rgba(230,241,237,.85) 0 9%, transparent 9%),
+  repeating-linear-gradient(90deg, transparent 0 7%, rgba(173,199,198,.8) 7% 16%, #142427 16% 20%, transparent 20% 27%) 0 28%/100% 33% no-repeat,
+  linear-gradient(180deg, #435b5d 0 62%, #1a2b2d 62% 100%);
+  border:2px solid #5d7272; box-shadow:inset 0 -10px 14px rgba(0,0,0,.45);
+}
+body.shell-v2 .scene .snow-carriage .sc-body::after { content:"03"; position:absolute; right:8%; bottom:10%; color:#b4c5b8; font-size:10px; letter-spacing:.12em; }
+body.shell-v2 .scene .snow-signal .ss-body { position:absolute; inset:12% 10% 18%; background:linear-gradient(180deg,#374b4c,#1a2a2c); border:1px solid #617473; }
+body.shell-v2 .scene .snow-signal .ss-body::before { content:""; position:absolute; inset:12% 10% 45%; background:repeating-linear-gradient(180deg,#97aaa2 0 3px,#213234 3px 9px); }
+body.shell-v2 .scene .snow-signal .ss-body::after { content:"02:41"; position:absolute; left:12%; bottom:8%; color:#bda56e; font-size:6px; letter-spacing:.06em; }
+body.shell-v2 .scene .snow-gap .sg-body { position:absolute; inset:20% 18% 0; background:linear-gradient(180deg,#061012,#0b191b); border:1px solid #526565; }
+body.shell-v2 .scene .snow-prints .sp-body { position:absolute; inset:0; background: radial-gradient(ellipse at 20% 70%,rgba(50,71,73,.6) 0 5%,transparent 6%),radial-gradient(ellipse at 40% 55%,rgba(50,71,73,.5) 0 5%,transparent 6%),radial-gradient(ellipse at 62% 38%,rgba(50,71,73,.45) 0 4.5%,transparent 5.5%),radial-gradient(ellipse at 78% 22%,rgba(50,71,73,.35) 0 4%,transparent 5%); }
+
+/* 20 个撬锁容器补充 */
+body.shell-v2 .scene .o-lockbox { position:absolute; right:2.5%; bottom:39%; width:5%; height:9%; background:linear-gradient(180deg,#46514a,#222b27); border:1px solid #69776e; box-shadow:inset 0 0 0 2px #151d19; }
+body.shell-v2 .scene .o-lockbox::before { content:""; position:absolute; left:18%; top:22%; width:64%; height:8%; background:#9d8b58; }
+body.shell-v2 .scene .o2-files { position:absolute; right:2%; bottom:39%; width:6%; height:14%; background:linear-gradient(180deg,#4b5148,#252c26); border:1px solid #6d7569; box-shadow:inset 0 0 0 2px #171d18; }
+body.shell-v2 .scene .o2-files::before { content:""; position:absolute; inset:14% 18%; background:repeating-linear-gradient(180deg,#8f927d 0 2px,#252c26 2px 8px); }
+body.shell-v2 .scene .an-crate { position:absolute; left:18%; bottom:39%; width:8%; height:8%; background:#4d4f3e; border:2px solid #69705a; box-shadow:inset 0 0 0 2px #1d2118; }
+body.shell-v2 .scene .an-crate::before { content:""; position:absolute; left:12%; right:12%; top:30%; height:2px; background:#a7a487; box-shadow:0 4px 0 #a7a487; }
+body.shell-v2 .scene .ar-map { position:absolute; right:2%; bottom:39%; width:6%; height:13%; background:#3e443b; border:1px solid #6e7567; box-shadow:inset 0 0 0 2px #191e18; }
+body.shell-v2 .scene .ar-map::before { content:""; position:absolute; left:20%; right:20%; top:12%; height:76%; background:linear-gradient(180deg,#68745f,#343d34); }
+body.shell-v2 .scene .dm-drawer { position:absolute; left:4%; bottom:39%; width:7%; height:7%; background:#4a4739; border:1px solid #6d6856; box-shadow:inset 0 0 0 2px #1d1c15; }
+body.shell-v2 .scene .dm-drawer::before { content:""; position:absolute; left:38%; top:34%; width:24%; height:2px; background:#a39468; }
+body.shell-v2 .scene .up-junction { position:absolute; right:2%; bottom:39%; width:6%; height:11%; background:#343d37; border:1px solid #66746b; box-shadow:inset 0 0 0 2px #111915; }
+body.shell-v2 .scene .up-junction::before { content:""; position:absolute; left:20%; right:20%; top:18%; height:48%; background:repeating-linear-gradient(180deg,#a08f58 0 2px,#1b2420 2px 7px); }
+
+/* 泵房多轮解密 */
+body.shell-v2 .scene .up-hatch { position:absolute; z-index:5; right:12%; bottom:39%; width:7%; height:25%; background:linear-gradient(90deg,#39423b,#202923 55%,#111815); border:2px solid #68715f; box-shadow:inset 0 0 0 2px #111712; }
+body.shell-v2 .scene .up-hatch::after { content:"4702"; position:absolute; left:50%; top:9%; transform:translateX(-50%); color:#a89b6d; font-size:6px; letter-spacing:.06em; }
+body.shell-v2 .scene .up-hatch.opening { animation: secret-open 900ms cubic-bezier(.2,.8,.2,1) forwards; }
+body.shell-v2 .scene .pump-wheel { position:absolute; z-index:4; left:66%; bottom:36%; width:12%; aspect-ratio:1; border-radius:50%; background:radial-gradient(circle at 38% 34%,#7e8d80,#36453c 55%,#151f1a); border:3px solid #66735f; box-shadow:inset 0 0 0 5px #1a241d, 0 4px 10px rgba(0,0,0,.45); }
+body.shell-v2 .scene .pump-wheel::before { content:""; position:absolute; inset:22%; border-radius:50%; border:2px dashed #c0aa6d; }
+body.shell-v2 .scene .pump-wheel.opening { animation: secret-open 900ms cubic-bezier(.2,.8,.2,1) forwards; }
+body.shell-v2 .scene .pump-log { position:absolute; z-index:4; left:38%; bottom:35%; width:10%; height:8%; background:#b1a585; transform:rotate(-3deg); box-shadow:inset 0 0 0 1px #4a4231; }
+body.shell-v2 .scene .pump-door { position:absolute; z-index:4; left:2%; bottom:36%; width:7%; height:36%; background:#21302a; border:2px solid #58675b; box-shadow:inset 0 0 0 2px #0d1510; }
+body.shell-v2 .scene[data-room="pump"] { background:linear-gradient(180deg,#0d1714,#14231e 62%,#263a31); }
+body.shell-v2 .scene[data-room="pump"] #room, body.shell-v2 .scene[data-room="pump"] .room-photo { visibility:hidden !important; }
+body.shell-v2 .scene .pump-wall { position:absolute; z-index:1; left:0; right:0; top:0; height:62%; background:repeating-linear-gradient(90deg,rgba(170,190,170,.035) 0 2px,transparent 2px 48px),linear-gradient(180deg,#2a3a32,#15231d); }
+body.shell-v2 .scene .pump-pipe { position:absolute; z-index:2; left:0; right:0; top:28%; height:10%; border-top:7px solid #4b5a4c; border-bottom:5px solid #25322a; background:repeating-linear-gradient(90deg,transparent 0 20%,#39473d 20% 21%); }
+body.shell-v2 .scene .res-water { position:absolute; z-index:1; left:0; right:0; bottom:0; height:38%; background:linear-gradient(180deg,#345050,#14292b 58%,#0b1a1c); box-shadow:inset 0 8px 18px rgba(0,0,0,.4); }
+body.shell-v2 .scene .res-water::after { content:""; position:absolute; inset:0; background:repeating-linear-gradient(105deg,rgba(160,210,205,.08) 0 2px,transparent 2px 42px); }
+body.shell-v2 .scene .res-pipe { position:absolute; z-index:2; left:12%; right:12%; top:22%; height:12%; border-top:6px solid #465c58; border-bottom:4px solid #1d2c2a; }
+body.shell-v2 .scene .res-cache { position:absolute; z-index:5; left:48%; bottom:24%; width:10%; height:9%; background:#6d674e; border:2px solid #3f3c2d; box-shadow:0 4px 8px rgba(0,0,0,.4); }
+body.shell-v2 .scene .res-door { position:absolute; z-index:4; left:2%; bottom:22%; width:7%; height:32%; background:#23332f; border:2px solid #5a6a62; }
+
+body.shell-v2 .scene .up-hatch, body.shell-v2 .scene .pump-wheel, body.shell-v2 .scene .pump-log, body.shell-v2 .scene .pump-door, body.shell-v2 .scene .res-cache, body.shell-v2 .scene .res-door { pointer-events: auto !important; cursor: url("/assets/cursors/door.png") 10 16, pointer !important; }
