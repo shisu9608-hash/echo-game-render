@@ -351,6 +351,47 @@ function bodyAccessory(c) {
     </g>`;
 }
 
+export function portraitMarkup(role) {
+  const c = CHARS[role] || CHARS.S;
+  const skin = c.skin;
+  const shade = c.skinShade;
+  const coat = c.coatGrad[1];
+  const dark = c.coatGrad[2];
+  const shirt = c.shirt;
+  const hair = c.hairColor;
+  const cap = c.hat === 'cap';
+  const flatHat = c.hat === 'flat';
+  const bun = c.hair === 'bun';
+  const glasses = !!c.glasses;
+  const tie = c.tie ? `<path d="M120 224 L131 232 L124 262 L120 276 L116 262 L109 232 Z" fill="${c.tieColor || '#8f2b2b'}"/>` : '';
+  const headwear = cap
+    ? `<path d="M58 86 Q60 45 120 43 Q180 45 182 86 Z" fill="${dark}"/>
+       <path d="M48 84 Q120 96 192 84 L196 96 Q120 108 44 96 Z" fill="${hair}"/>
+       <rect x="58" y="80" width="124" height="9" rx="3" fill="${c.accent || '#c9a458'}"/>`
+    : flatHat
+      ? `<path d="M52 92 Q56 52 120 50 Q184 52 188 92 Z" fill="${hair}"/>
+         <path d="M42 90 Q120 104 198 90 L204 101 Q120 116 36 101 Z" fill="${dark}"/>`
+      : bun
+        ? `<circle cx="120" cy="48" r="20" fill="${hair}"/>
+           <path d="M68 102 Q70 52 120 50 Q170 52 172 102 Q146 84 120 84 Q94 84 68 102 Z" fill="${hair}"/>`
+        : `<path d="M66 106 Q66 50 120 50 Q174 50 174 106 Q150 82 120 82 Q90 82 66 106 Z" fill="${hair}"/>`;
+
+  return `
+<svg class="ask-bust" viewBox="0 0 240 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+  <rect x="0" y="0" width="240" height="360" fill="transparent"/>
+  <path d="M40 360 L48 258 Q64 224 102 214 L138 214 Q176 224 192 258 L200 360 Z" fill="${coat}"/>
+  <path d="M98 218 L120 272 L142 218 L154 224 L138 360 L102 360 L86 224 Z" fill="${shirt}"/>
+  ${tie}
+  <rect x="108" y="160" width="24" height="34" rx="8" fill="${shade}"/>
+  <ellipse cx="120" cy="120" rx="54" ry="62" fill="${skin}" stroke="${shade}" stroke-width="2"/>
+  ${headwear}
+  <ellipse cx="101" cy="122" rx="5" ry="7" fill="#241b16"/>
+  <ellipse cx="139" cy="122" rx="5" ry="7" fill="#241b16"/>
+  <path d="M112 148 Q120 154 128 148" stroke="${shade}" stroke-width="3" fill="none" stroke-linecap="round"/>
+  ${glasses ? `<circle cx="101" cy="122" r="15" fill="none" stroke="${dark}" stroke-width="3"/><circle cx="139" cy="122" r="15" fill="none" stroke="${dark}" stroke-width="3"/><path d="M116 122 L124 122" stroke="${dark}" stroke-width="3"/>` : ''}
+</svg>`;
+}
+
 export function characterMarkup(role) {
   const c = CHARS[role];
   return `
