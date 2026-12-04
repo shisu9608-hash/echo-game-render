@@ -114,8 +114,8 @@ export const BODY_REGIONS = [
     y: 30,
     w: 16,
     h: 66,
-    ev: ['ev_wound'],
-    text: '后脑一处凹陷性创口，边缘整齐，一次成型。创口方向自上而下，与站立者挥击的角度一致。',
+    ev: ['ev_wound', 'ev_temple', 'ev_epidural', 'ev_postmortem'],
+    text: '后脑有一处凹陷性创口，但边缘没有出血和生活反应；左侧颞部被头发盖住的地方有淤血和骨折线，颅内有硬膜外血肿。后脑伤是死后形成的，真正的致命伤在左侧。',
   },
   {
     id: 'back',
