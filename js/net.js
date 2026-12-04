@@ -71,10 +71,25 @@ const API = {
       body: JSON.stringify({ code: ROOM, pid, payload }),
     }).catch(() => {});
   },
+  async advance(chapter) {
+    try {
+      const r = await fetch('/api/advance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: ROOM, pid, chapter }),
+      });
+      if (!r.ok) return null;
+      const d = await r.json();
+      return d.advance === true;
+    } catch {
+      return null;
+    }
+  },
 };
 
 export const createRoom = () => API.create();
 export const roomInfo = (code) => API.info(code);
+export const claimAdvance = (chapter) => API.advance(chapter);
 
 // ---------------- 占角色 ----------------
 export async function claimRole(role) {
