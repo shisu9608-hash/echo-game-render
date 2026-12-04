@@ -7,6 +7,7 @@ import * as An from './anim.js';
 import * as Room from './room.js';
 import * as Sfx from './audio.js';
 import { bodySvg, bodyLayer, BODY_REGIONS } from './body.js';
+import { portraitMarkup } from './characters.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -18,11 +19,18 @@ const S = {
   equipped: null,
   busy: false,
   lastPeerAt: 0,
-  hintTimer: 0,
   submitTimer: 0,
+  takeTimer: 0,
   roomKey: '',
   askSid: null,
+  boardTab: 'evidence',
+  timelinePick: null,
+  pendingDifficulty: null,
+  outgoingTake: null,
+  incomingTake: null,
   peerAnimUntil: 0,
+  serverHasState: false,
+  advancing: false,
   endShown: false,
   finaleShown: false,
 };
@@ -81,7 +89,8 @@ function mergeWorld(a, b) {
     chapter: newer.chapter,
     room: newer.room,
     flags: { ...(a.flags || {}), ...(b.flags || {}) },
-    ended: a.ended || b.ended || null,
+    difficulty: newer.difficulty || a.difficulty || b.difficulty || 'normal',
+    ended: newer.ended !== undefined ? newer.ended : a.ended || b.ended || null,
     ending: newer.ending || a.ending || b.ending || null,
     claim: Math.max(a.claim || 0, b.claim || 0),
     since: Math.max(a.since || 0, b.since || 0),
@@ -100,9 +109,17 @@ function commit() {
 
 function adopt(msg) {
   S.lastPeerAt = Date.now();
+  const beforeChapter = S.world?.chapter;
   S.world = mergeWorld(S.world, msg.world);
   S.players.A = mergePlayer(S.players.A, msg.players?.A);
   S.players.B = mergePlayer(S.players.B, msg.players?.B);
+  if (beforeChapter && S.world.chapter !== beforeChapter) {
+    S.endShown = false;
+    S.advancing = false;
+    S.roomKey = '';
+    close('ov-end');
+  }
+  normalizeRooms();
   render();
 }
 
@@ -142,7 +159,10 @@ function emit(text) {
 // ---------------- 渲染 ----------------
 function myRoomId() {
   const p = me();
-  return (p && p.room) || S.world.room;
+  const room = (p && p.room) || S.world.room;
+  const valid = L.CHAPTER_ROOMS?.[S.world?.chapter];
+  if (valid && !valid.includes(room)) return L.currentChapter(S.world).start || S.world.room;
+  return room;
 }
 
 function peerRoomId() {
@@ -150,9 +170,46 @@ function peerRoomId() {
   return o ? o.room || S.world.room : null;
 }
 
+function difficulty() {
+  return S.pendingDifficulty || S.world?.difficulty || 'normal';
+}
+
+function applyDifficultyUI() {
+  const diff = difficulty();
+  document.body.dataset.difficulty = diff;
+  const hard = diff === 'hard' || diff === 'hell';
+  const hell = diff === 'hell';
+  if ($('#btn-intuition')) $('#btn-intuition').hidden = hard;
+  if ($('#btn-asklog')) $('#btn-asklog').hidden = hell;
+  const dialogueTab = $('#board-tabs [data-board-tab="dialogue"]');
+  const timelineTab = $('#board-tabs [data-board-tab="timeline"]');
+  if (dialogueTab) dialogueTab.hidden = hell;
+  if (timelineTab) timelineTab.hidden = hell;
+  if (hell && (S.boardTab === 'dialogue' || S.boardTab === 'timeline')) S.boardTab = 'evidence';
+  $$('#difficulty-row .diff-btn').forEach((b) => b.classList.toggle('on', b.dataset.diff === diff));
+}
+
+// 换章后，把上一章残留的房间坐标拉回本章起点；同章分头调查不动
+function normalizeRooms() {
+  const valid = L.CHAPTER_ROOMS?.[S.world?.chapter];
+  if (!valid) return;
+  const start = L.currentChapter(S.world).start || S.world.room || valid[0];
+  if (!valid.includes(S.world.room)) S.world.room = start;
+  for (const role of ['A', 'B']) {
+    const p = S.players[role];
+    if (!p) continue;
+    if (!valid.includes(p.room)) {
+      p.room = start;
+      p.pos = null;
+    }
+  }
+}
+
 function render() {
   const p = me();
   if (!p || !S.world) return;
+  normalizeRooms();
+  applyDifficultyUI();
 
   const badge = $('#role-badge');
   badge.textContent = `${L.ROLE_INFO[S.me].name} · ${L.ROLE_INFO[S.me].title}`;
@@ -180,7 +237,8 @@ function render() {
   $('#chapter-label').textContent = L.currentChapter(S.world).title;
 
   if (document.getElementById('ov-board').classList.contains('open')) renderBoard();
-  if (S.world.ended === 'chapter' && !S.endShown) showChapterEnd();
+  if (S.world.ended === 'bad' && !S.endShown) showEnding();
+  else if (S.world.ended === 'chapter' && !S.endShown) showChapterEnd();
   else if (S.world.ended === 'finale' && !S.endShown) showEnding();
   else if (L.isFinale(S.world) && !S.endShown) openFinale();
 }
@@ -308,35 +366,91 @@ function markTakenProps() {
     const h = L.hotspotOf(S.world, me(), el.dataset.h);
     if (!h?.take) return;
     const ids = L.takeIds(h);
-    if (!ids.length || !ids.every((id) => held.has(id))) return;
-    // 整件被带走的物件直接消失；容器类只做灰化
-    el.classList.add(h.vanish ? 'gone' : 'taken');
+    if (!ids.length) return;
+    if (h.vanish && ids.some((id) => held.has(id))) {
+      el.classList.add('gone');
+      return;
+    }
+    if (!ids.every((id) => held.has(id))) return;
+    el.classList.add('taken');
   });
 }
 
 // ---------------- 场景交互 ----------------
 function bindHotspots() {
+  bindInspectFallback();
   $$('.hot').forEach((el) => {
     const id = el.dataset.h;
-    let downX = 0, downY = 0, active = false;
+    let downX = 0, downY = 0, active = false, pressTimer = 0, longFired = false;
     el.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || S.busy) return;
       active = true;
+      longFired = false;
       downX = e.clientX;
       downY = e.clientY;
+      const h = L.hotspotOf(S.world, me(), id);
+      if (h?.take && h.vanish && !S.equipped) {
+        pressTimer = setTimeout(() => {
+          pressTimer = 0;
+          if (!active) return;
+          longFired = true;
+          requestTake(id, h);
+        }, 650);
+      }
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (!active) return;
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) > 10 && pressTimer) {
+        clearTimeout(pressTimer);
+        pressTimer = 0;
+      }
     });
     el.addEventListener('pointerup', (e) => {
       if (!active) return;
       active = false;
-      if (Math.hypot(e.clientX - downX, e.clientY - downY) > 12) return;
+      if (pressTimer) {
+        clearTimeout(pressTimer);
+        pressTimer = 0;
+      }
+      if (longFired) {
+        longFired = false;
+        return;
+      }
+      const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
+      const h = L.hotspotOf(S.world, me(), id);
+      if (dist > 18 && h?.take) {
+        if (h.vanish) return;
+        return S.equipped ? useEquipped(id) : takeAt(id, h);
+      }
+      if (dist > 12) return;
       onClick(id);
     });
-    el.addEventListener('pointercancel', () => { active = false; });
+    el.addEventListener('pointercancel', () => {
+      active = false;
+      longFired = false;
+      if (pressTimer) clearTimeout(pressTimer);
+      pressTimer = 0;
+    });
     el.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       const r = L.actLook(S.world, me(), id);
       toast(r.title ? `${r.title}：${r.text}` : '……', 'look', 4200);
     });
+  });
+}
+
+// 非关键的陈设也可以点，给一句现场描述，不留死角
+function bindInspectFallback() {
+  const props = $('#props');
+  if (!props || props.dataset.inspectBound) return;
+  props.dataset.inspectBound = '1';
+  props.addEventListener('pointerup', (e) => {
+    if (S.busy) return;
+    const el = e.target.closest('.obj:not(.hot)');
+    if (!el) return;
+    Sfx.tap();
+    const label = el.querySelector('.tag')?.textContent?.trim() || '这件东西';
+    toast(`${label}｜现在看不出更多。`, 'look', 3000);
   });
 }
 
@@ -385,20 +499,23 @@ async function onClick(id) {
     return openExam();
   }
 
-  const canTake = L.canTake(S.world, p, id);
-  if (canTake) return takeAt(id, h);
+  // 直接点只“看”；横向/纵向拖动才是翻找，证物不会一点就送
   return lookAt(id, h);
 }
 
 async function goRoom(id, h) {
   if (S.busy) return;
+  const rawTarget = typeof h.goto === 'function' ? h.goto(S.world, S.players[S.me]) : h.goto;
+  const allowed = L.CHAPTER_ROOMS?.[S.world.chapter];
+  const target = allowed && !allowed.includes(rawTarget) ? L.currentChapter(S.world).start : rawTarget;
+  if (!target || !L.ROOMS[target]) return;
   S.busy = true;
   try {
     if (h.spot) await walkMeTo(h.spot.x, h.spot.y);
     closeAll();
     await coverRoomChange(() => {
       // 只改自己的房间，对方不受影响
-      S.players[S.me].room = h.goto;
+      S.players[S.me].room = target;
       S.players[S.me].pos = null;
       S.world.rev++;
       S.roomKey = '';
@@ -429,15 +546,47 @@ async function takeAt(id, h) {
   }
 }
 
+function requestTake(id, h) {
+  if (S.outgoingTake) {
+    toast('已经有一个取证请求在等对方。', 'bad');
+    return;
+  }
+  const rid = `${Net.pid}-${Date.now()}`;
+  const label = h.label || L.EVID[L.takeIds(h)[0]]?.label || '这件东西';
+  S.outgoingTake = { rid, id, room: myRoomId(), label };
+  Net.send({ type: 'take-request', rid, hot: id, room: myRoomId(), label, role: S.me });
+  toast(`已请求对方同意取走「${label}」。`, '', 4200);
+  clearTimeout(S.takeTimer);
+  S.takeTimer = setTimeout(() => {
+    if (!S.outgoingTake || S.outgoingTake.rid !== rid) return;
+    S.outgoingTake = null;
+    toast('对方没有回应，取证请求取消了。', 'bad');
+  }, 20000);
+}
+
+function showTakeRequest(msg) {
+  if (!msg || msg.role === S.me) return;
+  S.incomingTake = msg;
+  $('#consent-title').textContent = `取走「${msg.label || '这件东西'}」？`;
+  $('#consent-text').textContent = `${L.ROLE_INFO[msg.role]?.name || '对方'}请求从现场取走这件东西。同意后它会消失。`;
+  open('ov-consent');
+}
+
+function answerTake(allow) {
+  const msg = S.incomingTake;
+  if (!msg) return;
+  S.incomingTake = null;
+  close('ov-consent');
+  Net.send({ type: 'take-answer', rid: msg.rid, allow, role: S.me });
+  toast(allow ? '已同意对方取走。' : '已拒绝这次取证。', allow ? '' : 'bad');
+}
+
 async function lookAt(id, h) {
-  const p = me();
-  const pre = h.take && h.take.role !== p.role && !L.has(p, h.take.id) ? h.take.deny : null;
   S.busy = true;
   try {
     await walkTo(h);
     const r = L.actLook(S.world, me(), id);
-    toast((r.title ? r.title + '｜' : '') + r.text + (r.tip ? '　' + r.tip : ''), 'look', 5600);
-    if (pre) toast(pre, 'bad');
+    toast((r.title ? r.title + '｜' : '') + r.text, 'look', 5600);
   } finally {
     S.busy = false;
   }
@@ -521,51 +670,173 @@ function evIcon(kind, size = 26) {
   }
 }
 
-function evCard(e) {
-  const card = document.createElement('div');
+function evCard(e, owners) {
+  const card = document.createElement('button');
+  card.type = 'button';
   card.className = 'card k-' + e.kind;
+  card.dataset.ev = e.id;
   card.innerHTML = `<span class="card-icon k-${e.kind}">${evIcon(e.kind, 22)}</span>
-    <span class="card-body"><span class="card-name">${e.label}</span><span class="card-desc">${e.desc}</span></span>`;
+    <span class="card-body"><span class="card-name">${e.label}</span>
+    <span class="ev-tags"><i class="kind-tag">${KIND_LABEL[e.kind] || '证据'}</i>${owners
+      .map((r) => `<i class="owner-tag">${r === S.me ? '我' : '对方'}</i>`)
+      .join('')}</span></span>`;
+  card.onclick = () => openEvidence(e.id);
   return card;
 }
 
-function evidencePane(title, player, cls) {
-  const wrap = document.createElement('div');
-  wrap.className = 'pane ' + cls;
-  const list = player ? L.invList(player) : [];
-  const head = document.createElement('div');
-  head.className = 'pane-head';
-  head.innerHTML = `${title}<span class="pane-count">${list.length}</span>`;
-  wrap.appendChild(head);
+const KIND_LABEL = Object.fromEntries(KIND_ORDER);
 
-  if (!list.length) {
-    const d = document.createElement('div');
-    d.className = 'col-empty';
-    d.textContent = '—';
-    wrap.appendChild(d);
-    return wrap;
+function allEvidence() {
+  const map = new Map();
+  for (const role of ['A', 'B']) {
+    for (const e of L.invList(S.players[role])) {
+      if (!map.has(e.id)) map.set(e.id, { ...e, owners: [] });
+      map.get(e.id).owners.push(role);
+    }
   }
+  return [...map.values()];
+}
 
+function renderEvidenceView() {
+  const cols = $('#board-cols');
+  cols.className = 'board-cols evidence-library';
+  const list = allEvidence();
+  if (!list.length) {
+    cols.innerHTML = '<div class="board-empty">还没有证物。现场翻找、验尸、问话，都会往这里添东西。</div>';
+    return;
+  }
+  const head = document.createElement('div');
+  head.className = 'library-head';
+  head.innerHTML = `<span>全部证物</span><span class="pane-count">${list.length}</span>`;
+  cols.appendChild(head);
   KIND_ORDER.forEach(([kind, label]) => {
     const items = list.filter((e) => e.kind === kind);
     if (!items.length) return;
-    const sec = document.createElement('div');
-    sec.className = 'pane-sec';
-    const h = document.createElement('div');
-    h.className = 'col-head';
-    h.textContent = label;
-    sec.appendChild(h);
-    items.forEach((e) => sec.appendChild(evCard(e)));
-    wrap.appendChild(sec);
+    const sec = document.createElement('section');
+    sec.className = 'ev-section';
+    sec.innerHTML = `<div class="col-head">${label}<span>${items.length}</span></div>`;
+    items.forEach((e) => sec.appendChild(evCard(e, e.owners)));
+    cols.appendChild(sec);
   });
-  return wrap;
+}
+
+function renderDialogueView() {
+  const cols = $('#board-cols');
+  cols.className = 'board-cols board-single';
+  const groups = [];
+  for (const [sid, s] of Object.entries(L.SUSPECTS)) {
+    const items = [];
+    const seen = new Set();
+    for (const role of ['A', 'B']) {
+      for (const q of s.topics || []) {
+        const key = sid + ':' + q.id;
+        if (!S.players[role]?.asked[key] || seen.has(key)) continue;
+        seen.add(key);
+        items.push(`<div class="talk-item">
+          <div class="talk-q">${q.text}<span class="owner-tag">${role === S.me ? '我' : '对方'}</span></div>
+          <div class="talk-a">「${q.answer}」</div>
+        </div>`);
+      }
+    }
+    if (items.length) {
+      groups.push(`<section class="talk-group"><h3>${s.name}<span>${s.title}</span></h3>${items.join('')}</section>`);
+    }
+  }
+  cols.innerHTML = groups.length
+    ? `<div class="library-head"><span>人物对话</span><span class="pane-count">${groups.length}</span></div>${groups.join('')}`
+    : '<div class="board-empty">还没有问过话。人物对话会单独收在这里，不混进证物。</div>';
+}
+
+function timelineEvents(point, known, asked) {
+  return point.events.filter(
+    (e) => e.always || (e.ev && known.has(e.ev)) || (e.topic && asked.has(e.topic))
+  );
+}
+
+function renderTimelineView() {
+  const cols = $('#board-cols');
+  cols.className = 'board-cols board-single';
+  const known = new Set(allEvidence().map((e) => e.id));
+  const asked = new Set();
+  for (const role of ['A', 'B']) {
+    Object.keys(S.players[role]?.asked || {}).forEach((k) => asked.add(k));
+  }
+  const points = L.TIMELINE.map((p) => ({ ...p, visible: timelineEvents(p, known, asked) })).filter(
+    (p) => p.visible.length
+  );
+  if (!points.length) {
+    cols.innerHTML = '<div class="board-empty">时间线还是空的。证物和对话里出现时间，这里才会长出来。</div>';
+    return;
+  }
+  const selected = points.find((p) => p.id === S.timelinePick) || points[0];
+  const sourceLabel = (e) => {
+    if (e.ev) return `证物 · ${L.EVID[e.ev]?.label || e.ev}`;
+    if (e.topic) {
+      const [sid] = e.topic.split(':');
+      return `对话 · ${L.SUSPECTS[sid]?.name || '某人'}`;
+    }
+    return '现场';
+  };
+  cols.innerHTML = `<div class="timeline-wrap">
+    <div class="timeline-track">
+      ${points
+        .map(
+          (p) =>
+            `<button class="time-point${p.id === selected.id ? ' on' : ''}" data-time="${p.id}">
+              <b>${p.time}</b><span>${p.title}</span>
+            </button>`
+        )
+        .join('')}
+    </div>
+    <div class="timeline-detail">
+      <div class="timeline-detail-head"><b>${selected.time}</b>${selected.title}</div>
+      ${selected.visible
+        .map(
+          (e) =>
+            `<div class="timeline-event"><span class="timeline-source">${sourceLabel(e)}</span><p>${e.text}</p></div>`
+        )
+        .join('')}
+    </div>
+  </div>`;
+  $$('#board-cols .time-point').forEach((b) => {
+    b.onclick = () => {
+      S.timelinePick = b.dataset.time;
+      renderBoard();
+    };
+  });
+}
+
+function openEvidence(id) {
+  const e = L.EVID[id];
+  if (!e) return;
+  const owners = ['A', 'B'].filter((r) => L.has(S.players[r], id));
+  $('#evd-title').textContent = e.label;
+  $('#evd-meta').innerHTML = `<span class="kind-tag">${KIND_LABEL[e.kind] || '证据'}</span>${owners
+    .map((r) => `<span class="owner-tag">${r === S.me ? '我' : '对方'}</span>`)
+    .join('')}`;
+  $('#evd-desc').textContent = e.desc || '没有更多说明。';
+  open('ov-evd');
 }
 
 function renderBoard() {
+  $$('#board-tabs [data-board-tab]').forEach((b) =>
+    b.classList.toggle('on', b.dataset.boardTab === S.boardTab)
+  );
+  const body = $('.board-body');
+  body?.classList.toggle('wide', S.boardTab !== 'evidence');
   const cols = $('#board-cols');
-  cols.innerHTML = '';
-  cols.appendChild(evidencePane(`我 · ${L.ROLE_INFO[S.me].name}`, me(), 'mine'));
-  cols.appendChild(evidencePane(`对方 · ${L.ROLE_INFO[other()].name}`, S.players[other()], 'peer'));
+  const concl = $('#conclude');
+  if (S.boardTab === 'dialogue') {
+    concl.innerHTML = '';
+    renderDialogueView();
+    return;
+  }
+  if (S.boardTab === 'timeline') {
+    concl.innerHTML = '';
+    renderTimelineView();
+    return;
+  }
+  renderEvidenceView();
   renderConclude();
 }
 
@@ -577,39 +848,57 @@ function renderConclude() {
     $('#conclude').innerHTML = '<h3>本章</h3><p class="sub">这一章不需要结案。</p>';
     return;
   }
-  const need = L.needsFor(w, S.me);
-  const peerReady = L.canConclude(w, S.players[other()]);
-  const ready = L.canConclude(w, p);
-  const peerName = S.me === 'A' ? '乙' : '甲';
+  const options = ch.verdict.options || [];
+  const picked = p.verdictChoice || '';
+  const locked = !!p.submitAt;
 
-  const reqs = need
-    .map((id) => `<div class="req ${L.has(p, id) ? 'done' : ''}"><span class="dot"></span>${L.EVID[id]?.label || id}</div>`)
-    .join('');
+  const optionHtml = options.length
+    ? `<div class="verdict-opts">
+         ${options
+           .map(
+             (o) =>
+               `<button class="verdict-opt${picked === o.id ? ' on' : ''}" data-choice="${o.id}" ${locked ? 'disabled' : ''}>
+                  <b>${o.label}</b>
+                </button>`
+           )
+           .join('')}
+       </div>`
+    : '';
 
   $('#conclude').innerHTML = `
     <h3>${ch.verdict.question}</h3>
-    <p class="sub">两个人都得把手按下去，而且必须在同一个窗口期内。</p>
-    <div class="col-head">我这边</div>
-    ${reqs}
-    <div class="peer-req">
-      <div class="col-head">${peerName}那边</div>
-      <span class="state ${peerReady ? 'ready' : ''}">${peerReady ? '已齐备' : '未齐备'}</span>
-    </div>
-    <button class="btn btn-primary" id="btn-submit" ${ready ? '' : 'disabled'}>提交合议</button>
-    <div class="submit-note" id="submit-note">${ready ? '证据齐备，等待对方确认。' : '证据不足。'}</div>
+    ${optionHtml}
+    ${
+      options.length
+        ? `<div class="submit-note" id="submit-note">${locked ? '已选择，等待对方。' : ''}</div>`
+        : `<button class="btn btn-primary" id="btn-submit">提交合议</button>
+           <div class="submit-note" id="submit-note"></div>`
+    }
   `;
+  $$('#conclude .verdict-opt').forEach((b) => {
+    b.onclick = () => {
+      if (locked || S.busy) return;
+      p.verdictChoice = b.dataset.choice;
+      doSubmit();
+    };
+  });
   const btn = $('#btn-submit');
   if (btn) btn.onclick = doSubmit;
 }
 
 async function doSubmit() {
   if (S.busy) return;
-  const r = L.actSubmit(S.world, S.players, S.me);
-  if (!r.ok) return toast(r.msg, 'bad');
   S.busy = true;
   try {
+    const ch = L.currentChapter(S.world);
+    const options = ch.verdict?.options || [];
+    const choice = options.length ? me().verdictChoice : null;
+    if (options.length && !choice) return toast('先选一个结论。', 'bad');
+    const r = L.actSubmit(S.world, S.players, S.me, choice);
+    if (!r.ok) return toast(r.msg, 'bad');
     emit('提交合议');
     commit();
+    if (r.bad) return showEnding();
     if (r.ended) return showChapterEnd();
     Sfx.confirm();
     toast(r.msg);
@@ -638,6 +927,7 @@ function startSubmitCountdown() {
       const p = me();
       if (p && p.submitAt) {
         p.submitAt = 0;
+        p.verdictChoice = null;
         commit();
         toast('确认超时，本轮无效。', 'bad');
       }
@@ -740,44 +1030,66 @@ function doExam(r) {
   commit();
 }
 // ---------------- 询问 ----------------
+const PORTRAITS = { laozhao: 'S', guoping: 'N1', linzhixia: 'N2', tiantian: 'N3', chenyu: 'N4', sulin: 'N3' };
+
 function renderAsk() {
   const p = me();
   const s = L.SUSPECTS[S.askSid];
   if (!s) return;
   $('#ask-name').textContent = s.name;
   $('#ask-title').textContent = s.title + ' · ' + s.intro;
+  $('#ask-portrait').innerHTML = portraitMarkup(PORTRAITS[S.askSid] || 'S');
+  const lastAsked = (s.topics || []).filter((q) => p.asked[S.askSid + ':' + q.id]).slice(-1)[0];
+  $('#answer-quote').textContent = '「' + (lastAsked?.answer || s.intro) + '」';
   const box = $('#qlist');
   box.innerHTML = '';
   s.topics
     .filter((t) => !t.ch || t.ch === S.world.chapter)
     .filter((t) => !t.requires || t.requires(S.world, p))
     .forEach((q) => {
-    const asked = !!p.asked[S.askSid + ':' + q.id];
-    const b = document.createElement('button');
-    b.className = 'qcard' + (asked ? ' asked' : '');
-    b.disabled = asked;
-    b.innerHTML = `<span class="q-topic">${q.text}</span><span class="q-note">${
-      asked ? '已问询' : '仅得一句回答'
-    }</span>`;
-    b.onclick = () => doAsk(S.askSid, q);
-    box.appendChild(b);
-  });
-  const locked = L.lockedTopics(S.world, p, S.askSid);
-  if (locked) {
-    const d = document.createElement('div');
-    d.className = 'q-locked';
-    d.textContent = `他还有 ${locked} 句话没说。`;
-    box.appendChild(d);
+      const asked = !!p.asked[S.askSid + ':' + q.id];
+      const b = document.createElement('button');
+      b.className = 'qcard' + (asked ? ' asked' : '');
+      b.innerHTML = `<span class="q-topic">${q.text}</span>`;
+      b.onclick = () => {
+        if (asked) {
+          $('#answer-quote').textContent = '「' + q.answer + '」';
+          return;
+        }
+        doAsk(S.askSid, q);
+      };
+      box.appendChild(b);
+    });
+}
+
+function renderAskLog() {
+  const p = me();
+  const box = $('#asklog-body');
+  if (!p || !box) return;
+  const groups = [];
+  for (const [sid, s] of Object.entries(L.SUSPECTS)) {
+    const items = (s.topics || [])
+      .filter((q) => p.asked[sid + ':' + q.id])
+      .map((q) => `<div class="asklog-item">
+          <div class="asklog-q">${q.text}</div>
+          <div class="asklog-a">「${q.answer}」</div>
+        </div>`);
+    if (items.length) {
+      groups.push(`<section class="asklog-group">
+        <h3>${s.name}<span>${s.title}</span></h3>
+        ${items.join('')}
+      </section>`);
+    }
   }
+  box.innerHTML = groups.length
+    ? groups.join('')
+    : '<p class="asklog-empty">还没有问过话。去现场找人聊聊，每一句回答都会留在这里。</p>';
 }
 
 function doAsk(sid, q) {
   const r = L.actAsk(S.world, me(), sid, q.id);
   if (!r.ok) return toast(r.msg, 'bad');
-  $('#answer-box').hidden = false;
   $('#answer-quote').textContent = '「' + r.answer + '」';
-  $('#answer-key').innerHTML =
-    '记下：' + r.grant.map((id) => `<b>${L.EVID[id]?.label || id}</b>`).join('、') + `<br><span class="muted">${r.hint}</span>`;
   emit(`问询 ${L.SUSPECTS[sid].name}`);
   renderAsk();
   Sfx.page();
@@ -884,14 +1196,11 @@ function toggleAsk() {
 // ---------------- 直觉 ----------------
 function doIntuition() {
   if (S.busy) return;
+  if (difficulty() !== 'normal') return;
   const r = L.actIntuition(S.world, me());
   if (!r.ok) return toast(r.msg, 'bad');
-  toast('直觉已标示可操作对象。');
+  toast(r.live?.length ? '直觉：这间屋子里还有没翻到的东西。' : '直觉：这里暂时没有新发现。', 'look', 4200);
   emit('使用直觉');
-  const glow = $('#hint-glow');
-  glow.classList.add('on');
-  clearTimeout(S.hintTimer);
-  S.hintTimer = setTimeout(() => glow.classList.remove('on'), 3200);
   commit();
 }
 
@@ -901,6 +1210,7 @@ function open(id) {
   if (!el) return;
   if (id === 'ov-board') renderBoard();
   if (id === 'ov-ask') renderAsk();
+  if (id === 'ov-asklog') renderAskLog();
   if (id === 'ov-body') renderExam();
   el.classList.add('open');
 }
@@ -966,23 +1276,23 @@ const INTRO_PAGES = [
   },
   {
     kicker: 'CASE FILE 05 / 操作',
-    title: '先看装备，再点目标',
+    title: '拖动翻找，工具验痕',
     body: () => `
-      <p>每人三件角色工具，不是消耗品。工具只对特定目标有效，用错会提示。</p>
+      <p>直接点只能看。按住物件横向或纵向拖动，才会翻出藏着的东西。</p>
       <div class="intro-flow">
-        <div><span>01</span><b>点装备</b><small>在右侧装备栏选一件工具</small></div>
-        <div><span>02</span><b>点目标</b><small>再点场景里的物件或人</small></div>
-        <div><span>03</span><b>卸下</b><small>Esc 放下，换另一件</small></div>
+        <div><span>01</span><b>拖动</b><small>按住物件拖一段，翻找细节</small></div>
+        <div><span>02</span><b>用工具</b><small>在右侧装备栏选工具，再点目标</small></div>
+        <div><span>03</span><b>问话</b><small>拿到东西后，有些话才问得出来</small></div>
       </div>
-      <p><b>证据不用捡进背包。</b>拿到的物证会自动进证据板；按 Tab 查看双方证据，凑齐后提交合议。</p>
-      <p class="note">左键：查看 / 取物　　Q：问话　　空格：直觉　　Tab：证据板</p>
-      <p class="note">当前目标：把这一章的证据凑齐，在证据板提交合议。</p>`,
+      <p><b>证据不用捡进背包。</b>拿到的物证会自动进证据板；按 Tab 查看双方证据。</p>
+      <p class="note">左键轻点：查看　　按住拖动：翻找　　Q：问话　　空格：直觉　　Tab：证据板</p>
+      <p class="note">证据板不会替你列缺什么。什么时候合议，自己判断。</p>`,
   },
   {
     kicker: 'CASE FILE 06 / 规则',
     title: '每一章，一次合议',
     body: () => `
-      <p>每一章结束前，两个人各提交一半证据。合议通过，才能进入下一章。</p>
+      <p>每一章结束前，两个人都要落手。你们看到的、拿到的，未必一样。</p>
       <p>询问、搜证、验尸都不限次数；但你们只有彼此。</p>
       <p>最后，真相会有不止一个版本。你们还要决定，这份报告交哪一份。</p>
       <p class="note">现在，开始。</p>`,
@@ -1074,7 +1384,7 @@ function chooseRole(role) {
 }
 
 function refreshStart() {
-  const has = Net.hasSave();
+  const has = Net.hasSave() || !!S.serverHasState;
   const progress = $('#start-progress');
   const newBtn = $('#btn-newgame');
   if (progress) {
@@ -1085,6 +1395,114 @@ function refreshStart() {
     }
   }
   if (newBtn) newBtn.hidden = !has;
+}
+
+function applyRoomState(state) {
+  if (!state?.world || !state?.players) return false;
+  S.world = state.world;
+  S.players.A = state.players.A || L.newPlayer('A');
+  S.players.B = state.players.B || L.newPlayer('B');
+  S.players.A.role = 'A';
+  S.players.B.role = 'B';
+  S.roomKey = '';
+  S.endShown = false;
+  S.finaleShown = false;
+  S.serverHasState = true;
+  normalizeRooms();
+  applyDifficultyUI();
+  return true;
+}
+
+async function pullRoomState() {
+  if (!Net.online) return false;
+  try {
+    const info = await Net.roomInfo(Net.roomCode);
+    return info?.state ? applyRoomState(info.state) : false;
+  } catch {
+    return false;
+  }
+}
+
+// 重新接入时，如果服务器快照还没跟上，向对面要一份当前现场的完整快照
+async function requestPeerState(role) {
+  if (!Net.online) return false;
+  try {
+    const info = await Net.roomInfo(Net.roomCode);
+    const otherRole = role === 'A' ? 'B' : 'A';
+    if (!info?.roles?.[otherRole]) return false;
+    Net.send({ type: 'state-request', role });
+    for (let i = 0; i < 12; i++) {
+      await delay(160);
+      const fresh = await Net.roomInfo(Net.roomCode);
+      if (fresh?.state?.world) return applyRoomState(fresh.state);
+    }
+  } catch {
+    /* 对面不在线就算了 */
+  }
+  return false;
+}
+
+async function verifyOnlineRoom() {
+  const warn = $('#start-warn');
+  const cards = $$('.role-card');
+  if (warn) warn.textContent = '正在检查房间…';
+  try {
+    const info = await Net.roomInfo(Net.roomCode);
+    if (!info) {
+      cards.forEach((b) => (b.disabled = true));
+      if (warn) {
+        warn.innerHTML =
+          '房间不存在或已过期，请让房主重新创建。 <button class="btn-ghost" id="btn-retry-room">重试</button> <button class="btn-ghost" id="btn-back-lobby">返回大厅</button>';
+        $('#btn-retry-room').onclick = () => verifyOnlineRoom();
+        $('#btn-back-lobby').onclick = () => (location.href = '/');
+      }
+      return;
+    }
+    if (info.state) applyRoomState(info.state);
+    paintRoomRoles(info.roles);
+    if (warn) warn.textContent = '';
+    refreshStart();
+    watchRoomRoles();
+  } catch {
+    cards.forEach((b) => (b.disabled = true));
+    if (warn) warn.textContent = '连不上服务器，请稍后刷新重试。';
+  }
+}
+
+function paintRoomRoles(roles) {
+  $$('.role-card').forEach((card) => {
+    const role = card.dataset.role;
+    const holder = roles?.[role];
+    const taken = !!holder && holder !== Net.pid;
+    card.disabled = taken;
+    card.classList.toggle('taken', taken);
+    card.title = taken ? '这个角色正被另一端使用，等对方断开后会自动释放。' : '';
+  });
+}
+
+let roomWatchTimer = 0;
+function watchRoomRoles() {
+  clearInterval(roomWatchTimer);
+  roomWatchTimer = setInterval(async () => {
+    if (!Net.online || S.me) {
+      clearInterval(roomWatchTimer);
+      return;
+    }
+    try {
+      const info = await Net.roomInfo(Net.roomCode);
+      if (!info) {
+        clearInterval(roomWatchTimer);
+        $$('.role-card').forEach((b) => (b.disabled = true));
+        const warn = $('#start-warn');
+        if (warn) warn.textContent = '房间已过期，请让房主重新创建。';
+        return;
+      }
+      if (info.state) applyRoomState(info.state);
+      paintRoomRoles(info.roles);
+    } catch {
+      /* 网络抖一下，下一轮再试 */
+    }
+  }, 2000);
 }
 
 // ---------------- 终章 ----------------
@@ -1125,17 +1543,30 @@ function showEnding() {
   S.endShown = true;
   clearInterval(S.submitTimer);
   Sfx.stopAmbient();
-  Sfx.success();
+  const bad = S.world.ended === 'bad';
+  const endOverlay = $('#ov-end');
+  endOverlay.classList.toggle('bad', bad);
+  if (bad) Sfx.bad();
+  else Sfx.success();
   closeAll();
+  $('#toasts').innerHTML = '';
   const e = L.endingOf(S.world.ending);
-  $('#end-kicker').textContent = '结账';
+  $('#end-kicker').textContent = bad ? '调查失败' : '结账';
   $('#end-title').textContent = e ? e.title : '结账';
   $('#end-solution').textContent = e
-    ? e.text + '\n\n公司叫回声。他们以为人死了，声音还能留下。'
+    ? e.text + (bad ? '\n\n——本局结束。' : '\n\n公司叫回声。他们以为人死了，声音还能留下。')
     : '';
-  $('#btn-restart').textContent = '重开一局';
-  $('#btn-restart').onclick = () => hardReset(true);
+  $('#btn-restart').textContent = bad ? '从序章重开' : '重开一局';
+  $('#btn-restart').onclick = bad ? restartFromFailure : () => hardReset(true);
   open('ov-end');
+}
+
+// 失败后直接回到序章现场，不再放剧情引入，也不再回开始页
+async function restartFromFailure() {
+  const role = S.me;
+  close('ov-end');
+  hardReset(true);
+  if (role) await enter(role, { fresh: true });
 }
 
 // ---------------- 章节结束 ----------------
@@ -1145,6 +1576,7 @@ function showChapterEnd() {
   clearInterval(S.submitTimer);
   Sfx.success();
   closeAll();
+  $('#ov-end').classList.remove('bad');
   $('#end-kicker').textContent = '本章结束';
   $('#end-title').textContent = L.currentChapter(S.world).title;
   const concl = L.currentChapter(S.world).conclusion;
@@ -1155,24 +1587,44 @@ function showChapterEnd() {
   open('ov-end');
 }
 
-function advance() {
-  const n = L.nextChapter(S.world);
-  if (!n) {
+async function advance() {
+  if (S.advancing) return;
+  if (S.world.ended !== 'chapter') return;
+  S.advancing = true;
+  try {
+    if (Net.online) {
+      const allowed = await Net.claimAdvance(S.world.chapter);
+      if (allowed === false) {
+        toast('对方正在进入下一章，稍等。', 'peer', 3000);
+        return;
+      }
+      if (allowed === null) {
+        toast('连不上服务器，稍后再点。', 'bad', 4000);
+        return;
+      }
+      // 等锁的时候，对方可能已经把新章节同步过来了
+      if (S.world.ended !== 'chapter') return;
+    }
+    const n = L.nextChapter(S.world);
+    if (!n) {
+      close('ov-end');
+      toast('下一章制作中。');
+      return;
+    }
+    S.endShown = false;
+    S.players.A.submitAt = 0;
+    S.players.B.submitAt = 0;
+    // 新章节：两个人都回到章节起始房间
+    S.players.A.room = n.start;
+    S.players.B.room = n.start;
+    S.players.A.pos = null;
+    S.players.B.pos = null;
     close('ov-end');
-    toast('下一章制作中。');
-    return;
+    S.roomKey = '';
+    commit();
+  } finally {
+    S.advancing = false;
   }
-  S.endShown = false;
-  S.players.A.submitAt = 0;
-  S.players.B.submitAt = 0;
-  // 新章节：两个人都回到章节起始房间
-  S.players.A.room = null;
-  S.players.B.room = null;
-  S.players.A.pos = null;
-  S.players.B.pos = null;
-  close('ov-end');
-  S.roomKey = '';
-  commit();
 }
 
 // ---------------- 键盘 ----------------
@@ -1237,16 +1689,41 @@ function boot() {
   const devParams = new URLSearchParams(location.search);
   const dev = devParams.get('dev');
   if (dev && L.ROOMS[dev]) {
+    const devChapter = Object.entries(L.CHAPTER_ROOMS).find(([, rooms]) => rooms.includes(dev))?.[0];
+    if (devChapter) S.world.chapter = devChapter;
     S.world.room = dev;
     S.players.A.room = dev;
     S.players.B.room = dev;
     S.devRoom = dev;
     S.devRole = devParams.get('role') === 'B' ? 'B' : 'A';
   }
+  applyDifficultyUI();
 
   Net.onMessage((msg) => {
     if (!msg || !msg.type) return;
     S.lastPeerAt = Date.now();
+    if (msg.type === 'take-request') {
+      showTakeRequest(msg);
+      return;
+    }
+    if (msg.type === 'take-answer') {
+      if (!S.outgoingTake || msg.rid !== S.outgoingTake.rid) return;
+      const req = S.outgoingTake;
+      S.outgoingTake = null;
+      clearTimeout(S.takeTimer);
+      if (!msg.allow) {
+        toast('对方拒绝了这次取证。', 'bad');
+        return;
+      }
+      const h = L.hotspotOf(S.world, me(), req.id);
+      if (!h || req.room !== myRoomId()) {
+        toast('取证请求失效了。', 'bad');
+        return;
+      }
+      toast('对方同意了。', '');
+      takeAt(req.id, h).catch((err) => toast('取证失败：' + (err?.message || err), 'bad'));
+      return;
+    }
     if (msg.type === 'snapshot') {
       if (msg.role === S.me) return;
       adopt(msg);
@@ -1258,6 +1735,9 @@ function boot() {
       // 联机：进房间时服务器补发的最后状态
       if (msg.payload.role === S.me) return;
       adopt(msg.payload);
+    } else if (msg.type === 'state-request') {
+      // 对面重新接入：把当前现场完整发过去
+      if (S.me && msg.role && msg.role !== S.me) Net.send(snapshot());
     } else if (msg.type === 'roles') {
       S.roles = msg.roles || {};
     } else if (msg.type === 'anim') {
@@ -1329,6 +1809,14 @@ function boot() {
   });
 
   $$('.role-card').forEach((c) => (c.onclick = () => chooseRole(c.dataset.role)));
+  $$('#difficulty-row .diff-btn').forEach((b) => {
+    b.onclick = () => {
+      S.pendingDifficulty = b.dataset.diff;
+      applyDifficultyUI();
+    };
+  });
+  $('#consent-allow').onclick = () => answerTake(true);
+  $('#consent-deny').onclick = () => answerTake(false);
   $('#btn-intro').onclick = () => showIntro(null);
   $('#btn-help').onclick = () => showIntro(null, 4, 'help');
   const fsBtn = $('#btn-fullscreen');
@@ -1370,6 +1858,8 @@ function boot() {
     $('#lobby-offline').hidden = true;
     $('#lobby-online').hidden = false;
     $('#room-code').textContent = Net.roomCode;
+    $$('.role-card').forEach((b) => (b.disabled = true));
+    verifyOnlineRoom();
     $('#btn-copy').onclick = () => {
       const link = location.origin + '/?room=' + Net.roomCode;
       navigator.clipboard?.writeText(link).then(
@@ -1386,15 +1876,28 @@ function boot() {
         toast('连不上服务器。联机需要先运行 server.mjs。', 'bad', 6000);
       }
     };
-    $('#btn-join').onclick = () => {
+    $('#btn-join').onclick = async () => {
       const code = ($('#join-code').value || '').trim().toUpperCase();
       if (code.length < 4) return toast('房间码不对。', 'bad');
-      location.href = '/?room=' + encodeURIComponent(code);
+      try {
+        const info = await Net.roomInfo(code);
+        if (!info) return toast('房间不存在或已过期，请让房主重新创建。', 'bad', 6000);
+        location.href = '/?room=' + encodeURIComponent(code);
+      } catch {
+        toast('连不上服务器，稍后再试。', 'bad', 5000);
+      }
     };
   }
   $('#btn-intuition').onclick = doIntuition;
   $('#btn-ask').onclick = toggleAsk;
+  $('#btn-asklog').onclick = () => open('ov-asklog');
   $('#btn-board').onclick = () => open('ov-board');
+  $$('#board-tabs [data-board-tab]').forEach((b) => {
+    b.onclick = () => {
+      S.boardTab = b.dataset.boardTab;
+      renderBoard();
+    };
+  });
   const soundBtn = $('#btn-sound');
   if (soundBtn) {
     const paintSound = () => {
@@ -1488,7 +1991,7 @@ async function wakeServer() {
   if (el) el.hidden = true;
 }
 
-async function enter(role) {
+async function enter(role, opts = {}) {
   Sfx.unlock();
   Sfx.startAmbient();
   if (Net.online) {
@@ -1497,8 +2000,16 @@ async function enter(role) {
       toast(r.error || '这个角色已经有人了。', 'bad');
       return;
     }
+    if (!opts.fresh) {
+      await pullRoomState();
+      await requestPeerState(role);
+    }
   }
+  S.world.difficulty = S.pendingDifficulty || S.world.difficulty || 'normal';
+  S.pendingDifficulty = null;
+  applyDifficultyUI();
   S.me = role;
+  clearInterval(roomWatchTimer);
   sessionStorage.setItem('study.role', role);
   close('ov-start');
   $('#scene').classList.remove('actors-hidden');
@@ -1509,25 +2020,38 @@ async function enter(role) {
   const resumed = ch && ch.id !== 'prologue';
   if (resumed) toast(`已接上上次的进度：${ch.title}`, '', 5000);
   else toast('现场检查开始。各自取证，证据板内同时提交合议。', '', 6000);
-  playRoomIntro();
+  if (opts.fresh) {
+    const rt = $('#room-transition');
+    rt.classList.remove('cover', 'show', 'leaving');
+    $('#scene').classList.remove('scene-veiled');
+  } else {
+    playRoomIntro();
+  }
 }
 
 function hardReset(broadcast) {
+  const prevDiff = S.world?.difficulty || S.pendingDifficulty || 'normal';
   Net.clear();
   try {
     localStorage.removeItem(INTRO_KEY);
   } catch {}
   S.world = L.newWorld();
+  S.world.difficulty = prevDiff;
   S.players.A = L.newPlayer('A');
   S.players.B = L.newPlayer('B');
   S.equipped = null;
   S.endShown = false;
   S.finaleShown = false;
+  S.serverHasState = false;
   S.roomKey = '';
+  S.timelinePick = null;
+  S.boardTab = 'evidence';
+  S.pendingDifficulty = null;
   clearInterval(S.submitTimer);
   closeAll();
   $('#log-list').innerHTML = '';
-  $('#answer-box').hidden = true;
+  $('#answer-box').hidden = false;
+  applyDifficultyUI();
 
   if (broadcast) {
     Net.send({ type: 'reset' });
