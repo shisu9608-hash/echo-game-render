@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>回声 · 正式版</title>
+<title>回声 · 静默站</title>
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/shell-v2.css">
 </head>
-<body>
+<body class="shell-v2">
 
 <div id="app">
 
@@ -15,12 +16,15 @@
       <span id="role-badge" class="badge">—</span>
       <span id="peer-status" class="peer">等待另一个窗口…</span>
     </div>
-    <div class="hud-center"><span id="chapter-label">序章</span><span class="build-tag" id="build-tag">v2.0</span></div>
+    <div class="hud-center"><span id="chapter-label">序章</span><span class="build-tag" id="build-tag">SHELL 01</span></div>
     <div class="hud-right">
       <button id="btn-intuition" class="btn">直觉 <b id="intuition-count">2</b><kbd>空格</kbd></button>
       <button id="btn-ask" class="btn">问话<kbd>Q</kbd></button>
+      <button id="btn-asklog" class="btn" title="查看问话记录">记录</button>
       <button id="btn-board" class="btn btn-primary">证据板<kbd>Tab</kbd></button>
       <button id="btn-help" class="btn" title="操作说明">帮助</button>
+      <button id="btn-map" class="btn" title="车站平面图 / 已发现地点">地图 <kbd>M</kbd></button>
+      <button id="btn-elevator" class="btn" title="站内电梯 / 楼层图">电梯 <kbd>E</kbd></button>
       <button id="btn-fullscreen" class="btn" title="全屏 / 退出全屏">全屏</button>
       <button id="btn-sound" class="btn" title="音效开关" aria-label="音效开关">音效</button>
       <button id="btn-reset" class="btn" title="清空本局，两个窗口都重来">重开</button>
@@ -41,7 +45,6 @@
 
       <div class="lamp-glow"></div>
       <div class="vignette"></div>
-      <div id="hint-glow" class="hint-glow"></div>
 
       <!-- 人物（由 js/characters.js 生成 SVG） -->
       <div class="actor role-a" id="actor-A"></div>
@@ -68,8 +71,7 @@
     <section class="rail-section">
       <div class="rail-title">装备</div>
       <div id="hotbar" class="hotbar"></div>
-      <p class="rail-objective">目标：现场取证 → 证据板提交合议</p>
-    </section>
+      </section>
     <footer id="log">
       <div class="log-label">现场记录</div>
       <ul id="log-list"></ul>
@@ -81,25 +83,29 @@
 <!-- ============ 开始 ============ -->
 <div class="overlay open" id="ov-start">
   <div class="panel panel-start">
-    <h1>回声</h1>
-    <p class="meta" id="start-meta">正式版 v2.0　序章 · 五章 · 终章　两人合作　约 2 小时</p>
-    <p class="lead">同一现场，两名调查者，各持一半。<br>一方取得之物，另一方无从得知。</p>
+    <h1>静默站</h1>
+    <p class="meta" id="start-meta">完整案件 · 静默站 · 双人合作</p>
+    <p class="lead">风雪封山。一个人死在控制室。<br>两个人，两双眼睛，一条被切断的线。</p>
     <p class="start-progress" id="start-progress" hidden></p>
+    <div class="difficulty-row" id="difficulty-row">
+      <button class="diff-btn on" data-diff="normal"><b>普通</b><span>时间线 · 分类 · 直觉</span></button>
+      <button class="diff-btn" data-diff="hard"><b>困难</b><span>时间线 · 隐藏物件名与身份标签</span></button>
+      <button class="diff-btn" data-diff="hell"><b>地狱</b><span>无时间线 · 无归档 · 无提示</span></button>
+    </div>
     <div class="roles">
       <button class="role-card" data-role="A">
-        <span class="role-letter">福</span>
-        <span class="role-name">福尔摩棍</span>
-        <span class="role-desc">顾问侦探 · 警方外聘<br>调监控、查档案、开锁、施压</span>
+        <span class="role-letter">沈</span>
+        <span class="role-name">沈默</span>
+        <span class="role-desc">调查员 · 前刑警<br>翻现场、调记录、开旧锁</span>
       </button>
       <button class="role-card" data-role="B">
-        <span class="role-letter">华</span>
-        <span class="role-name">华授</span>
-        <span class="role-desc">法医 · 市局法医中心<br>验尸、验痕、鉴定数据</span>
+        <span class="role-letter">林</span>
+        <span class="role-name">林雾</span>
+        <span class="role-desc">法医 · 现场鉴定<br>验尸、验痕、鉴定数据</span>
       </button>
     </div>
     <div class="start-tools">
-      <button class="btn-ghost" id="btn-intro">剧情回顾</button>
-      <button class="btn-ghost" id="btn-newgame" hidden>从序章重开</button>
+        <button class="btn-ghost" id="btn-newgame" hidden>从序章重开</button>
     </div>
     <p class="wake" id="wake-status" hidden>服务器正在唤醒，约 30 秒，别刷新…</p>
     <div class="lobby">
@@ -167,10 +173,43 @@
         <button class="close" data-close="ov-board">✕ <kbd>Tab</kbd></button>
       </div>
     </div>
+    <div class="board-tabs" id="board-tabs">
+      <button class="on" data-board-tab="evidence">证物</button>
+      <button data-board-tab="dialogue">人物对话</button>
+      <button data-board-tab="timeline">时间线</button>
+      <button data-board-tab="secrets">秘密</button>
+      <button data-board-tab="achievements">成就</button>
+    </div>
     <div class="board-body">
       <div class="board-cols" id="board-cols"></div>
       <aside class="conclude" id="conclude"></aside>
     </div>
+  </div>
+</div>
+
+<!-- ============ 证物详情 ============ -->
+<div class="overlay" id="ov-evd">
+  <div class="panel panel-evd">
+    <div class="panel-head">
+      <h2 id="evd-title">证物</h2>
+      <button class="close" data-close="ov-evd">✕ <kbd>Esc</kbd></button>
+    </div>
+    <div class="evd-meta" id="evd-meta"></div>
+    <p class="evd-desc" id="evd-desc"></p>
+  </div>
+</div>
+
+<!-- ============ 取证同意 ============ -->
+<div class="overlay" id="ov-consent">
+  <div class="panel panel-consent">
+    <div class="kicker">对方请求</div>
+    <h2 id="consent-title">取走证物</h2>
+    <p id="consent-text"></p>
+    <div class="consent-actions">
+      <button class="btn btn-primary" id="consent-allow">同意</button>
+      <button class="btn" id="consent-deny">拒绝</button>
+    </div>
+    <p class="consent-note">同意后，这件东西会从现场消失。</p>
   </div>
 </div>
 
@@ -190,12 +229,13 @@
 
 <!-- ============ 终章 ============ -->
 <div class="overlay" id="ov-final">
-  <div class="panel panel-judge">
-    <div class="panel-head"><h2>结账</h2></div>
-    <p class="judge-q" id="final-q"></p>
-    <p class="judge-clue">两个人各选一次，彼此看不见对方选了什么。</p>
-    <div class="judge-opts" id="final-opts"></div>
+  <div class="panel panel-judge panel-final">
+    <div class="panel-head"><h2>结案报告</h2></div>
+    <p class="judge-q">只提交一次。</p>
+    <p class="judge-clue">两个人各填自己的字段。两个人都签字后，报告才会被受理；签字后不能修改。</p>
+    <div id="final-form"></div>
     <p class="judge-result" id="final-wait"></p>
+    <button class="btn btn-primary" id="btn-final-sign">签字提交</button>
   </div>
 </div>
 
@@ -220,9 +260,9 @@
       <h2>验尸</h2>
       <div class="panel-head-right">
         <span class="exam-views">
-          <button data-view="-1" title="从脚侧看">左</button>
-          <button data-view="0" class="on" title="正视">正</button>
-          <button data-view="1" title="从头侧看">右</button>
+          <button data-view="body" class="on" title="侧面">侧</button>
+          <button data-view="body-back" title="背面">背</button>
+          <button data-view="body-top" title="俯视">俯</button>
         </span>
         <button class="close" data-close="ov-body">✕ <kbd>Esc</kbd></button>
       </div>
@@ -244,12 +284,28 @@
       <h2 id="ask-name">老赵</h2>
       <button class="close" data-close="ov-ask">✕ <kbd>Q</kbd></button>
     </div>
-    <p class="ask-sub" id="ask-title">夜班保安</p>
-    <div class="qlist" id="qlist"></div>
-    <div class="answer" id="answer-box" hidden>
-      <div class="answer-quote" id="answer-quote"></div>
-      <div class="answer-key" id="answer-key"></div>
+    <div class="ask-dialog">
+      <div class="ask-portrait" id="ask-portrait"></div>
+      <div class="ask-main">
+        <p class="ask-sub" id="ask-title">夜班保安</p>
+        <div class="answer" id="answer-box">
+          <div class="answer-quote" id="answer-quote"></div>
+        </div>
+        <div class="qlist" id="qlist"></div>
+      </div>
     </div>
+  </div>
+</div>
+
+<!-- ============ 问话记录 ============ -->
+<div class="overlay" id="ov-asklog">
+  <div class="panel panel-asklog">
+    <div class="panel-head">
+      <h2>问话记录</h2>
+      <button class="close" data-close="ov-asklog">✕ <kbd>Esc</kbd></button>
+    </div>
+    <p class="ask-sub">每个人说过的话都单独留在这里，可以随时翻。</p>
+    <div class="asklog-body" id="asklog-body"></div>
   </div>
 </div>
 
@@ -269,6 +325,72 @@
   </div>
 </div>
 
+
+
+<!-- ============ 车站地图 ============ -->
+<div class="overlay" id="ov-map">
+  <div class="panel panel-map">
+    <div class="panel-head">
+      <h2>北岭站 · 平面图</h2>
+      <div class="panel-head-right">
+        <span class="muted">只显示走过或剧情解锁的地点</span>
+        <button class="close" data-close="ov-map">✕ <kbd>M</kbd></button>
+      </div>
+    </div>
+    <div class="map-body">
+      <div class="map-canvas" id="map-canvas"><svg class="map-links" id="map-links"></svg></div>
+      <aside class="map-info" id="map-info"></aside>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 站内电梯 / 楼层图 ============ -->
+<div class="overlay" id="ov-elevator">
+  <div class="panel panel-elevator">
+    <div class="panel-head">
+      <h2>站内电梯</h2>
+      <div class="panel-head-right">
+        <span class="muted">各层平面图 · 电梯只能停靠本章开放区域</span>
+        <button class="close" data-close="ov-elevator">✕ <kbd>Esc</kbd></button>
+      </div>
+    </div>
+    <div class="elevator-body">
+      <div class="elevator-floors" id="elevator-floors"></div>
+      <div class="elevator-map-wrap">
+        <div class="elevator-map" id="elevator-map"></div>
+        <div class="elevator-legend"><span class="you">你</span><span class="peer">对方</span><span class="locked">未开放</span></div>
+      </div>
+    </div>
+    <div class="elevator-foot">
+      <span class="elevator-note" id="elevator-note"></span>
+      <div class="elevator-actions">
+        <button class="btn" id="btn-elevator-go">前往</button>
+        <button class="btn btn-primary" id="btn-elevator-next" hidden>下一层</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ============ 暗门数字锁 ============ -->
+<div class="overlay" id="ov-puzzle">
+  <div class="panel panel-puzzle">
+    <div class="panel-head">
+      <h2>暗门 · 四位旧锁</h2>
+      <button class="close" data-close="ov-puzzle">✕ <kbd>Esc</kbd></button>
+    </div>
+    <p class="puzzle-hint" id="puzzle-hint">锁孔旁刻着四个很浅的数字位。</p>
+    <div class="puzzle-display" id="puzzle-display">····</div>
+    <div class="puzzle-grid" id="puzzle-grid">
+      <button data-num="1">1</button><button data-num="2">2</button><button data-num="3">3</button>
+      <button data-num="4">4</button><button data-num="5">5</button><button data-num="6">6</button>
+      <button data-num="7">7</button><button data-num="8">8</button><button data-num="9">9</button>
+      <button data-num="clear">清除</button><button data-num="0">0</button><button data-num="enter">开锁</button>
+    </div>
+    <p class="puzzle-result" id="puzzle-result"></p>
+  </div>
+</div>
+
 <!-- ============ 结局 ============ -->
 <div class="overlay" id="ov-end">
   <div class="panel panel-end">
@@ -281,6 +403,6 @@
 
 <div id="toasts"></div>
 
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/main-v2.js"></script>
 </body>
 </html>
