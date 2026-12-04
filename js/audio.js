@@ -171,3 +171,9 @@ export function success() {
 export function error() {
   tone({ freq: 220, to: 150, dur: 0.18, type: 'sawtooth', gain: 0.35 });
 }
+
+export function bad() {
+  tone({ freq: 92, to: 42, dur: 1.1, type: 'sawtooth', gain: 0.30 });
+  tone({ freq: 180, to: 70, dur: 0.55, type: 'triangle', gain: 0.16, delay: 0.04 });
+  tone({ freq: 55, dur: 1.4, type: 'sine', gain: 0.26, delay: 0.08 });
+}
