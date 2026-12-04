@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>回声 · 静默站</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/shell-v2.css">
+</head>
+<body class="shell-v2">
+
+<div id="app">
+
+  <header id="hud">
+    <div class="hud-left">
+      <span id="role-badge" class="badge">—</span>
+      <span id="peer-status" class="peer">等待另一个窗口…</span>
+    </div>
+    <div class="hud-center"><span id="chapter-label">序章</span><span class="build-tag" id="build-tag">SHELL 01</span></div>
+    <div class="hud-right">
+      <button id="btn-intuition" class="btn">直觉 <b id="intuition-count">2</b><kbd>空格</kbd></button>
+      <button id="btn-ask" class="btn">问话<kbd>Q</kbd></button>
+      <button id="btn-asklog" class="btn" title="查看问话记录">记录</button>
+      <button id="btn-board" class="btn btn-primary">证据板<kbd>Tab</kbd></button>
+      <button id="btn-help" class="btn" title="操作说明">帮助</button>
+      <button id="btn-map" class="btn" title="车站平面图 / 已发现地点">地图 <kbd>M</kbd></button>
+      <button id="btn-elevator" class="btn" title="站内电梯 / 楼层图">电梯 <kbd>E</kbd></button>
+      <button id="btn-fullscreen" class="btn" title="全屏 / 退出全屏">全屏</button>
+      <button id="btn-sound" class="btn" title="音效开关" aria-label="音效开关">音效</button>
+      <button id="btn-reset" class="btn" title="清空本局，两个窗口都重来">重开</button>
+    </div>
+  </header>
+
+  <main id="stage">
+    <div id="scene" class="scene">
+
+      <!-- 房间外壳：一点透视的墙与地板，由 js/room.js 生成 -->
+      <div id="room" class="room-layer"></div>
+
+      <!-- 生成的场景图：有图就用图，没图就退回上面的 SVG -->
+      <img class="room-photo" id="room-photo" alt="" hidden>
+
+      <!-- 房间里的东西：由 content.js 按房间生成 -->
+      <div id="props" class="props-layer"></div>
+
+      <div class="lamp-glow"></div>
+      <div class="vignette"></div>
+
+      <!-- 人物（由 js/characters.js 生成 SVG） -->
+      <div class="actor role-a" id="actor-A"></div>
+      <div class="actor role-b" id="actor-B"></div>
+      <div class="actor servant talkable" id="actor-S"></div>
+      <div class="actor class-n" id="actor-N1"></div>
+      <div class="actor class-n" id="actor-N2"></div>
+      <div class="actor class-n" id="actor-N3"></div>
+      <div class="actor class-n" id="actor-N4"></div>
+
+      <!-- 进入场景时的遮罩与大字房名 -->
+      <div id="room-transition" class="room-transition cover" aria-hidden="true">
+        <div class="rt-veil"></div>
+        <div class="rt-card">
+          <div class="rt-kicker" id="rt-kicker"></div>
+          <div class="rt-name" id="rt-name"></div>
+          <div class="rt-line"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <aside id="rail">
+    <section class="rail-section">
+      <div class="rail-title">装备</div>
+      <div id="hotbar" class="hotbar"></div>
+      </section>
+    <footer id="log">
+      <div class="log-label">现场记录</div>
+      <ul id="log-list"></ul>
+    </footer>
+  </aside>
+
+</div>
+
+<!-- ============ 开始 ============ -->
+<div class="overlay open" id="ov-start">
+  <div class="panel panel-start">
+    <h1>静默站</h1>
+    <p class="meta" id="start-meta">完整案件 · 静默站 · 双人合作</p>
+    <p class="lead">风雪封山。一个人死在控制室。<br>两个人，两双眼睛，一条被切断的线。</p>
+    <p class="start-progress" id="start-progress" hidden></p>
+    <div class="difficulty-row" id="difficulty-row">
+      <button class="diff-btn on" data-diff="normal"><b>普通</b><span>时间线 · 分类 · 直觉</span></button>
+      <button class="diff-btn" data-diff="hard"><b>困难</b><span>时间线 · 隐藏物件名与身份标签</span></button>
+      <button class="diff-btn" data-diff="hell"><b>地狱</b><span>无时间线 · 无归档 · 无提示</span></button>
+    </div>
+    <div class="roles">
+      <button class="role-card" data-role="A">
+        <span class="role-letter">沈</span>
+        <span class="role-name">沈默</span>
+        <span class="role-desc">调查员 · 前刑警<br>翻现场、调记录、开旧锁</span>
+      </button>
+      <button class="role-card" data-role="B">
+        <span class="role-letter">林</span>
+        <span class="role-name">林雾</span>
+        <span class="role-desc">法医 · 现场鉴定<br>验尸、验痕、鉴定数据</span>
+      </button>
+    </div>
+    <div class="start-tools">
+        <button class="btn-ghost" id="btn-newgame" hidden>从序章重开</button>
+    </div>
+    <p class="wake" id="wake-status" hidden>服务器正在唤醒，约 30 秒，别刷新…</p>
+    <div class="lobby">
+      <div class="lobby-row" id="lobby-offline">
+        <button class="btn-ghost" id="btn-create">创建联机房间</button>
+        <span class="lobby-or">或</span>
+        <input class="code-input" id="join-code" maxlength="6" placeholder="房间码" autocomplete="off" spellcheck="false">
+        <button class="btn-ghost" id="btn-join">加入</button>
+      </div>
+      <div class="lobby-row" id="lobby-online" hidden>
+        房间码 <b class="room-code" id="room-code">—</b>
+        <button class="btn-ghost" id="btn-copy">复制邀请链接</button>
+      </div>
+      <p class="lobby-hint" id="lobby-hint">同一台电脑两个窗口，直接选角色即可。跨机器请创建房间。</p>
+    </div>
+    <div class="controls">
+      <div><kbd>左键</kbd> 查看／取物</div>
+      <div><kbd>装备栏</kbd> 装备后左键作用于目标</div>
+      <div><kbd>Q</kbd> 问话</div>
+      <div><kbd>空格</kbd> 直觉</div>
+      <div><kbd>Tab</kbd> 证据板</div>
+      <div><kbd>Esc</kbd> 关闭／卸下</div>
+    </div>
+    <p class="warn" id="start-warn"></p>
+  </div>
+</div>
+
+<!-- ============ 剧情引入 ============ -->
+<div class="overlay" id="ov-intro">
+  <div class="panel panel-intro">
+    <div class="intro-top">
+      <span class="intro-file">ECHO / CASE FILE</span>
+      <button class="close" id="intro-skip">跳过 <kbd>Esc</kbd></button>
+    </div>
+    <div class="intro-stage">
+      <div class="intro-index">
+        <span id="intro-num">01</span>
+        <i></i>
+        <span class="intro-index-label">CASE FILE</span>
+      </div>
+      <div class="intro-copy" id="intro-copy">
+        <div class="intro-kicker" id="intro-kicker"></div>
+        <h2 id="intro-title"></h2>
+        <div class="intro-body" id="intro-body"></div>
+      </div>
+    </div>
+    <div class="intro-foot">
+      <div class="intro-dots" id="intro-dots"></div>
+      <span class="intro-foot-note" id="intro-foot-note"></span>
+      <div class="intro-btns">
+        <button class="btn" id="intro-back">上一页</button>
+        <button class="btn btn-primary" id="intro-next">下一页</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 证据板 ============ -->
+<div class="overlay" id="ov-board">
+  <div class="panel panel-board">
+    <div class="panel-head">
+      <h2>证据板</h2>
+      <div class="panel-head-right">
+        <span class="muted">证词可真可假，均可入案。</span>
+        <button class="close" data-close="ov-board">✕ <kbd>Tab</kbd></button>
+      </div>
+    </div>
+    <div class="board-tabs" id="board-tabs">
+      <button class="on" data-board-tab="evidence">证物</button>
+      <button data-board-tab="dialogue">人物对话</button>
+      <button data-board-tab="timeline">时间线</button>
+      <button data-board-tab="secrets">秘密</button>
+      <button data-board-tab="achievements">成就</button>
+    </div>
+    <div class="board-body">
+      <div class="board-cols" id="board-cols"></div>
+      <aside class="conclude" id="conclude"></aside>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 证物详情 ============ -->
+<div class="overlay" id="ov-evd">
+  <div class="panel panel-evd">
+    <div class="panel-head">
+      <h2 id="evd-title">证物</h2>
+      <button class="close" data-close="ov-evd">✕ <kbd>Esc</kbd></button>
+    </div>
+    <div class="evd-meta" id="evd-meta"></div>
+    <p class="evd-desc" id="evd-desc"></p>
+  </div>
+</div>
+
+<!-- ============ 取证同意 ============ -->
+<div class="overlay" id="ov-consent">
+  <div class="panel panel-consent">
+    <div class="kicker">对方请求</div>
+    <h2 id="consent-title">取走证物</h2>
+    <p id="consent-text"></p>
+    <div class="consent-actions">
+      <button class="btn btn-primary" id="consent-allow">同意</button>
+      <button class="btn" id="consent-deny">拒绝</button>
+    </div>
+    <p class="consent-note">同意后，这件东西会从现场消失。</p>
+  </div>
+</div>
+
+<!-- ============ 指认 ============ -->
+<div class="overlay" id="ov-confront">
+  <div class="panel panel-judge">
+    <div class="panel-head">
+      <h2>指认</h2>
+      <button class="close" data-close="ov-confront">✕ <kbd>Esc</kbd></button>
+    </div>
+    <p class="judge-q" id="confront-claim"></p>
+    <p class="judge-clue">你手上只有一半。选一件压上去，两个人各压一件。</p>
+    <div class="confront-opts" id="confront-opts"></div>
+    <p class="judge-result" id="confront-result"></p>
+  </div>
+</div>
+
+<!-- ============ 终章 ============ -->
+<div class="overlay" id="ov-final">
+  <div class="panel panel-judge panel-final">
+    <div class="panel-head"><h2>结案报告</h2></div>
+    <p class="judge-q">只提交一次。</p>
+    <p class="judge-clue">两个人各填自己的字段。两个人都签字后，报告才会被受理；签字后不能修改。</p>
+    <div id="final-form"></div>
+    <p class="judge-result" id="final-wait"></p>
+    <button class="btn btn-primary" id="btn-final-sign">签字提交</button>
+  </div>
+</div>
+
+<!-- ============ 判断 ============ -->
+<div class="overlay" id="ov-judge">
+  <div class="panel panel-judge">
+    <div class="panel-head">
+      <h2>判断</h2>
+      <button class="close" data-close="ov-judge">✕ <kbd>Esc</kbd></button>
+    </div>
+    <p class="judge-q" id="judge-q"></p>
+    <p class="judge-clue" id="judge-clue"></p>
+    <div class="judge-opts" id="judge-opts"></div>
+    <p class="judge-result" id="judge-result"></p>
+  </div>
+</div>
+
+<!-- ============ 验尸 ============ -->
+<div class="overlay" id="ov-body">
+  <div class="panel panel-exam">
+    <div class="panel-head">
+      <h2>验尸</h2>
+      <div class="panel-head-right">
+        <span class="exam-views">
+          <button data-view="body" class="on" title="侧面">侧</button>
+          <button data-view="body-back" title="背面">背</button>
+          <button data-view="body-top" title="俯视">俯</button>
+        </span>
+        <button class="close" data-close="ov-body">✕ <kbd>Esc</kbd></button>
+      </div>
+    </div>
+    <div class="exam-wrap">
+      <div class="exam-body" id="exam-body"></div>
+      <div class="exam-side">
+        <div class="col-head">检验记录</div>
+        <p class="exam-text" id="exam-text"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 询问 ============ -->
+<div class="overlay" id="ov-ask">
+  <div class="panel panel-ask">
+    <div class="panel-head">
+      <h2 id="ask-name">老赵</h2>
+      <button class="close" data-close="ov-ask">✕ <kbd>Q</kbd></button>
+    </div>
+    <div class="ask-dialog">
+      <div class="ask-portrait" id="ask-portrait"></div>
+      <div class="ask-main">
+        <p class="ask-sub" id="ask-title">夜班保安</p>
+        <div class="answer" id="answer-box">
+          <div class="answer-quote" id="answer-quote"></div>
+        </div>
+        <div class="qlist" id="qlist"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 问话记录 ============ -->
+<div class="overlay" id="ov-asklog">
+  <div class="panel panel-asklog">
+    <div class="panel-head">
+      <h2>问话记录</h2>
+      <button class="close" data-close="ov-asklog">✕ <kbd>Esc</kbd></button>
+    </div>
+    <p class="ask-sub">每个人说过的话都单独留在这里，可以随时翻。</p>
+    <div class="asklog-body" id="asklog-body"></div>
+  </div>
+</div>
+
+<!-- ============ 细看 ============ -->
+<div class="overlay" id="ov-zoom">
+  <div class="panel panel-zoom">
+    <div class="panel-head">
+      <h2 id="zoom-title">细看</h2>
+      <button class="close" data-close="ov-zoom">✕ <kbd>Esc</kbd></button>
+    </div>
+    <div class="zoom-body">
+      <div class="photo" id="zoom-lens"></div>      <div class="zoom-text">
+        <p id="zoom-desc"></p>
+        <p class="zoom-key" id="zoom-key"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+
+<!-- ============ 车站地图 ============ -->
+<div class="overlay" id="ov-map">
+  <div class="panel panel-map">
+    <div class="panel-head">
+      <h2>北岭站 · 平面图</h2>
+      <div class="panel-head-right">
+        <span class="muted">只显示走过或剧情解锁的地点</span>
+        <button class="close" data-close="ov-map">✕ <kbd>M</kbd></button>
+      </div>
+    </div>
+    <div class="map-body">
+      <div class="map-canvas" id="map-canvas"><svg class="map-links" id="map-links"></svg></div>
+      <aside class="map-info" id="map-info"></aside>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 站内电梯 / 楼层图 ============ -->
+<div class="overlay" id="ov-elevator">
+  <div class="panel panel-elevator">
+    <div class="panel-head">
+      <h2>站内电梯</h2>
+      <div class="panel-head-right">
+        <span class="muted">各层平面图 · 电梯只能停靠本章开放区域</span>
+        <button class="close" data-close="ov-elevator">✕ <kbd>Esc</kbd></button>
+      </div>
+    </div>
+    <div class="elevator-body">
+      <div class="elevator-floors" id="elevator-floors"></div>
+      <div class="elevator-map-wrap">
+        <div class="elevator-map" id="elevator-map"></div>
+        <div class="elevator-legend"><span class="you">你</span><span class="peer">对方</span><span class="locked">未开放</span></div>
+      </div>
+    </div>
+    <div class="elevator-foot">
+      <span class="elevator-note" id="elevator-note"></span>
+      <div class="elevator-actions">
+        <button class="btn" id="btn-elevator-go">前往</button>
+        <button class="btn btn-primary" id="btn-elevator-next" hidden>下一层</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ============ 暗门数字锁 ============ -->
+<div class="overlay" id="ov-puzzle">
+  <div class="panel panel-puzzle">
+    <div class="panel-head">
+      <h2>暗门 · 四位旧锁</h2>
+      <button class="close" data-close="ov-puzzle">✕ <kbd>Esc</kbd></button>
+    </div>
+    <p class="puzzle-hint" id="puzzle-hint">锁孔旁刻着四个很浅的数字位。</p>
+    <div class="puzzle-display" id="puzzle-display">····</div>
+    <div class="puzzle-grid" id="puzzle-grid">
+      <button data-num="1">1</button><button data-num="2">2</button><button data-num="3">3</button>
+      <button data-num="4">4</button><button data-num="5">5</button><button data-num="6">6</button>
+      <button data-num="7">7</button><button data-num="8">8</button><button data-num="9">9</button>
+      <button data-num="clear">清除</button><button data-num="0">0</button><button data-num="enter">开锁</button>
+    </div>
+    <p class="puzzle-result" id="puzzle-result"></p>
+  </div>
+</div>
+
+<!-- ============ 结局 ============ -->
+<div class="overlay" id="ov-end">
+  <div class="panel panel-end">
+    <div class="kicker" id="end-kicker">真结局</div>
+    <h1 id="end-title">两个人同时落手</h1>
+    <pre class="solution" id="end-solution"></pre>
+    <button class="btn btn-primary" id="btn-restart">重开一局</button>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script type="module" src="js/main-v2.js"></script>
+</body>
+</html>
