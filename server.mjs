@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.argv[2] || process.env.PORT || 8848);
 const TTL = 1000 * 60 * 60 * 3; // 房间 3 小时不活动就清理
+const ROLE_TTL = 1000 * 30; // 角色 30 秒没有心跳就释放
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -43,6 +44,9 @@ function makeRoom(code) {
     created: Date.now(),
     seen: Date.now(),
     roles: { A: null, B: null },
+    presence: new Map(),
+    advanceFor: null,
+    advanceAt: 0,
     clients: new Map(),
     log: [],
     seq: 0,
@@ -57,15 +61,28 @@ function getRoom(code) {
   return r;
 }
 
-// 房间不存在就建一个：服务器重启后，同一个房间码还能接着用
-function getOrCreateRoom(code) {
-  let r = rooms.get(code);
-  if (!r) {
-    r = makeRoom(code);
-    rooms.set(code, r);
+function roomMissing(res) {
+  return json(res, 404, { error: '房间不存在或已过期，请让房主重新创建。' });
+}
+
+function touch(room, pid) {
+  if (pid) room.presence.set(pid, Date.now());
+}
+
+function releaseStaleRoles(room) {
+  let changed = false;
+  const now = Date.now();
+  for (const role of ['A', 'B']) {
+    const holder = room.roles[role];
+    if (!holder) continue;
+    const last = room.presence.get(holder) || 0;
+    if (now - last > ROLE_TTL) {
+      room.roles[role] = null;
+      room.presence.delete(holder);
+      changed = true;
+    }
   }
-  r.seen = Date.now();
-  return r;
+  return changed;
 }
 
 function createRoom() {
@@ -81,7 +98,7 @@ function push(room, payload) {
   room.seq += 1;
   room.log.push({ seq: room.seq, payload });
   if (room.log.length > 300) room.log.shift();
-  if (payload && payload.type === 'state') room.last = payload;
+  if (payload && (payload.type === 'state' || payload.type === 'snapshot')) room.last = payload;
 }
 
 function json(res, status, body) {
@@ -227,17 +244,21 @@ const server = http.createServer(async (req, res) => {
         roles: room.roles,
         players: [...room.clients.keys()],
         hasState: !!room.last,
+        state: room.last || null,
       });
     }
 
     // 占角色
     if (p === '/api/claim' && req.method === 'POST') {
       const body = await readBody(req);
-      const room = getOrCreateRoom(body.code);
+      const room = getRoom(String(body.code || ''));
+      if (!room) return roomMissing(res);
       const role = body.role === 'A' ? 'A' : body.role === 'B' ? 'B' : null;
       if (!role) return json(res, 400, { error: '角色不对' });
       const pid = String(body.pid || '');
       if (!pid) return json(res, 400, { error: '缺少 pid' });
+      touch(room, pid);
+      releaseStaleRoles(room);
 
       const holder = room.roles[role];
       if (holder && holder !== pid) return json(res, 409, { error: '这个角色已经有人了' });
@@ -245,6 +266,20 @@ const server = http.createServer(async (req, res) => {
       if (room.roles[other] === pid) room.roles[other] = null;
       room.roles[role] = pid;
       broadcast(room, pid, { type: 'roles', roles: room.roles });
+      return json(res, 200, { ok: true, roles: room.roles, state: room.last || null });
+    }
+
+    if (p === '/api/release' && req.method === 'POST') {
+      const body = await readBody(req);
+      const room = getRoom(String(body.code || ''));
+      if (!room) return json(res, 200, { ok: true });
+      const pid = String(body.pid || '');
+      const role = body.role === 'A' ? 'A' : body.role === 'B' ? 'B' : null;
+      if (role && room.roles[role] === pid) {
+        room.roles[role] = null;
+        room.presence.delete(pid);
+        broadcast(room, pid, { type: 'roles', roles: room.roles });
+      }
       return json(res, 200, { ok: true, roles: room.roles });
     }
 
@@ -252,7 +287,9 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/stream' && req.method === 'GET') {
       const code = url.searchParams.get('code') || '';
       const pid = url.searchParams.get('pid') || '';
-      const room = getOrCreateRoom(code);
+      const room = getRoom(code);
+      if (!room) return roomMissing(res);
+      touch(room, pid);
       res.writeHead(200, {
         'Content-Type': 'text/event-stream; charset=utf-8',
         'Cache-Control': 'no-cache, no-transform',
@@ -277,6 +314,7 @@ const server = http.createServer(async (req, res) => {
       req.on('close', () => {
         clearInterval(hb);
         room.clients.delete(pid);
+        room.presence.delete(pid);
         if (room.roles.A === pid) room.roles.A = null;
         if (room.roles.B === pid) room.roles.B = null;
         broadcast(room, pid, { type: 'peer', pid, online: false });
@@ -287,8 +325,10 @@ const server = http.createServer(async (req, res) => {
     // 轮询取消息
     if (p === '/api/poll' && req.method === 'POST') {
       const body = await readBody(req);
-      const room = getOrCreateRoom(body.code);
+      const room = getRoom(String(body.code || ''));
+      if (!room) return roomMissing(res);
       const pid = String(body.pid || '');
+      touch(room, pid);
       const since = body.since === null || body.since === undefined ? null : Number(body.since);
       if (since === null) return json(res, 200, { seq: room.seq, messages: [], roles: room.roles });
       const messages = room.log
@@ -298,13 +338,43 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { seq: room.seq, messages, roles: room.roles });
     }
 
+    // 章节推进锁：两个人同时点继续，只允许一个人真正推进
+    if (p === '/api/advance' && req.method === 'POST') {
+      const body = await readBody(req);
+      const room = getRoom(String(body.code || ''));
+      if (!room) return roomMissing(res);
+      const pid = String(body.pid || '');
+      touch(room, pid);
+      const chapter = String(body.chapter || '');
+      if (!chapter) return json(res, 400, { error: '缺少章节' });
+      const now = Date.now();
+      if (room.advanceFor === chapter && now - room.advanceAt < 8000) {
+        return json(res, 200, { advance: false });
+      }
+      room.advanceFor = chapter;
+      room.advanceAt = now;
+      return json(res, 200, { advance: true });
+    }
+
     // 发消息
     if (p === '/api/send' && req.method === 'POST') {
       const body = await readBody(req);
-      const room = getOrCreateRoom(body.code);
+      const room = getRoom(String(body.code || ''));
+      if (!room) return roomMissing(res);
       const pid = String(body.pid || '');
+      touch(room, pid);
       const payload = body.payload;
-      if (payload) push(room, { ...payload, pid });
+      if (payload && payload.type === 'reset') {
+        room.last = null;
+        room.log = [];
+        room.seq = 0;
+        room.roles = { A: null, B: null };
+        room.presence.clear();
+        room.advanceFor = null;
+        room.advanceAt = 0;
+      } else if (payload) {
+        push(room, { ...payload, pid });
+      }
       broadcast(room, pid, payload);
       return json(res, 200, { ok: true });
     }
@@ -318,9 +388,10 @@ const server = http.createServer(async (req, res) => {
 setInterval(() => {
   const now = Date.now();
   for (const [code, room] of rooms) {
+    if (releaseStaleRoles(room)) broadcast(room, null, { type: 'roles', roles: room.roles });
     if (now - room.seen > TTL) rooms.delete(code);
   }
-}, 60000).unref();
+}, 5000).unref();
 
 server.listen(PORT, () => {
   const nets = os.networkInterfaces();
