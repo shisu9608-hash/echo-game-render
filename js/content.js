@@ -74,6 +74,71 @@ export const EVID = {
     label: '黄铜镇纸',
     desc: '桌角的黄铜镇纸，一角有暗红痕迹，位置被人动过。',
   },
+  ev_paperweight_b: {
+    kind: 'trace',
+    label: '镇纸底部的压痕',
+    desc: '镇纸底部有一圈新蹭出的铜亮，像是刚被人翻过面。',
+  },
+  ev_cam_lens: {
+    kind: 'trace',
+    label: '镜头上的擦痕',
+    desc: '摄像头镜头边缘有一道被擦过的灰痕，方向朝着门内。',
+  },
+  ev_monitor_note: {
+    kind: 'keyword',
+    label: '屏幕上的远程窗口',
+    desc: '显示器右下角残留着一个没关掉的远程桌面窗口，连接记录指向物业办公室。',
+  },
+  ev_remote_log: {
+    kind: 'trace',
+    label: '远程连接记录',
+    desc: '昨晚 22:36 和 23:12，物业办公室那台旧主机连进过周维的电脑。',
+  },
+  ev_temple: {
+    kind: 'trace',
+    label: '左侧颞部淤血',
+    desc: '左侧太阳穴上方有一块被头发盖住的淤血，头皮完整；和现场后脑创口不是同一处。',
+  },
+  ev_epidural: {
+    kind: 'trace',
+    label: '硬膜外血肿',
+    desc: '颅内有大量硬膜外血肿，脑干受压。这一处才是致命伤。',
+  },
+  ev_postmortem: {
+    kind: 'negative',
+    label: '无生活反应',
+    desc: '后脑创口边缘没有出血、凝血和生活反应，是死亡之后才形成的。',
+  },
+  ev_lucid: {
+    kind: 'keyword',
+    label: '清醒间期',
+    desc: '21:20 的通话里他说话变慢、重复，但还能完整说句子。受伤后不是立刻死亡。',
+  },
+  ev_call_slur: {
+    kind: 'trace',
+    label: '通话里的拖音',
+    desc: '会议电话的录音里，周维把同一句话说了两遍，尾音拖得很长。这不是醉酒。',
+  },
+  ev_voice: {
+    kind: 'keyword',
+    label: '22:20 的语音',
+    desc: '语音听起来正常，但只是提前录好、定时发送的。不能证明 22:20 他还活着。',
+  },
+  ev_voice_log: {
+    kind: 'trace',
+    label: '语音发送记录',
+    desc: '发送记录：21:35 录制，22:20 定时发送。收到语音不代表他当时还活着。',
+  },
+  ev_blood_trace: {
+    kind: 'trace',
+    label: '镇纸底部的血',
+    desc: '镇纸底部只有接触性血迹，没有挥击形成的甩溅；它更像被放在那里。',
+  },
+  ev_print_residue: {
+    kind: 'trace',
+    label: '打印机残粉',
+    desc: '出纸道里残留双面打印的碳粉，最后一页却没有取走。',
+  },
   ev_cctv: {
     kind: 'object',
     label: '走廊摄像头',
@@ -390,6 +455,13 @@ export const SUSPECTS = {
         hint: '他连分钟都记得，说明签到本对他很重要。',
       },
       {
+        id: 'q_call',
+        text: '昨晚他给你打过电话吗？',
+        answer: '二十一点二十左右，打过一个。声音有点慢，一句话说了两遍。我以为他喝了酒。',
+        grant: ['ev_lucid'],
+        hint: '说话变慢，但没有立刻死。',
+      },
+      {
         id: 'q_camera',
         text: '监控是一直开着的吗？',
         answer: '开着，二十四小时。不过那破机器时间总跑，每个月我都得对一次。',
@@ -407,6 +479,20 @@ export const SUSPECTS = {
         text: '他办公室的门锁了吗？',
         answer: '没锁。他从来不锁，说锁了自己都嫌麻烦。',
         hint: '门没锁，那进出就不需要钥匙。',
+      },
+      {
+        id: 'q_remote',
+        text: '昨晚有人远程连过他的电脑吗？',
+        answer: '物业那台旧主机半夜连过两次。我看见了，没敢问。',
+        grant: ['ev_remote_log'],
+        requires: (w, p) => !!p.inv.ev_monitor_note,
+        hint: '物业办公室。',
+      },
+      {
+        id: 'q_grandson',
+        text: '你孙子多大了？',
+        answer: '七岁。耳朵不好，要换助听器，一副两万多。',
+        hint: '两万多。',
       },
       {
         id: 'q_machine',
@@ -484,6 +570,18 @@ export const SUSPECTS = {
         text: '最后一次见到周维是什么时候？',
         answer: '晚饭前。他说要补录一段东西，让我别去打扰。',
         hint: '补录。',
+      },
+      {
+        id: 'q_daughter',
+        text: '你女儿快回来了吧？',
+        answer: '下个月。她说想进公司实习，我没让。这里现在这样，进来干什么。',
+        hint: '他没说实话。',
+      },
+      {
+        id: 'q_golf',
+        text: '还打高尔夫？',
+        answer: '一周一次。医生说我胆固醇高，让我多走走路。',
+        hint: '他最近手很紧。',
       },
       {
         id: 'q_report',
@@ -587,6 +685,18 @@ export const SUSPECTS = {
         hint: '没了。',
       },
       {
+        id: 'q_plant',
+        text: '你桌上那盆绿萝还活着吗？',
+        answer: '黄了两片叶子。空调太干，我总忘了浇水。',
+        hint: '她每天凌晨都会醒。',
+      },
+      {
+        id: 'q_sleep',
+        text: '你脸色很差。',
+        answer: '老毛病。三点醒，醒了就睡不着，只能录点声音。',
+        hint: '三点。',
+      },
+      {
         id: 'q_cup2',
         ch: 'ch1',
         text: '那只只喝了三分之一的杯子，是你的吗？',
@@ -656,6 +766,18 @@ export const SUSPECTS = {
         text: '还有谁碰过遗体？',
         answer: '只有我。家属没来，公司那边也没人来。',
         hint: '没人来过。',
+      },
+      {
+        id: 'q_coffee',
+        text: '你平时喝这么多咖啡？',
+        answer: '离婚以后就靠这个。一天四杯，省得晚上睡太早。',
+        hint: '她一个人住。',
+      },
+      {
+        id: 'q_run',
+        text: '还跑步吗？',
+        answer: '跑。膝盖不行了，现在只能跑三公里。',
+        hint: '三公里。',
       },
       {
         id: 'q_wound',
@@ -730,6 +852,19 @@ export const SUSPECTS = {
         hint: '谁欠他什么。',
       },
       {
+        id: 'q_voice',
+        text: '22:20 那条语音，你听出什么了吗？',
+        answer: '声音挺正常的。他说第二天把合同带给我，让我别忘。',
+        grant: ['ev_voice'],
+        hint: '声音正常，但不代表当时还活着。',
+      },
+      {
+        id: 'q_wedding',
+        text: '婚礼准备得怎么样了？',
+        answer: '酒店定了，请柬还没发。他答应过要来的。',
+        hint: '她没说实话。',
+      },
+      {
         id: 'q_dir',
         ch: 'ch1',
         text: '走廊里那个人往哪边走？',
@@ -799,6 +934,18 @@ export const SUSPECTS = {
         hint: '再等等。',
       },
       {
+        id: 'q_train',
+        text: '你桌上那列小火车？',
+        answer: '模型。跑一圈十二分钟，比公司这些破机器准。',
+        hint: '十二分钟。',
+      },
+      {
+        id: 'q_brother',
+        text: '三年前的事，你还记得吗？',
+        answer: '记得。电池起火，我弟弟在里面。公司赔了钱，签了字。',
+        hint: '他签了字。',
+      },
+      {
         id: 'q_report',
         text: '那份报告，你看过？',
         requires: (w, p) => !!p.inv['ev_report'],
@@ -858,8 +1005,13 @@ export const ROOMS = {
           text: '实心黄铜。一角有暗红痕迹，摆放位置与桌面其余物品的落灰不符——被挪动过。',
           tip: '可取。',
         }),
-        take: { id: 'ev_paperweight', role: 'A', msg: '镇纸已装入证物袋。', deny: '超出你的处置权限。' },
-        vanish: true,
+        take: { id: 'ev_paperweight', role: 'A', msg: '镇纸已装入证物袋。', deny: '超出你的处置权限。', alt: { id: 'ev_paperweight_b', role: 'B', msg: '镇纸底部的压痕已记录。' } },
+        use: {
+          tool: 'reagent',
+          ev: 'ev_blood_trace',
+          text: '显影剂喷在镇纸底部：只有接触性血迹，没有挥击甩溅。它更像是被人放在尸体旁边。',
+        },
+        vanish: false,
       },
       monitor: {
         label: '显示器',
@@ -868,6 +1020,11 @@ export const ROOMS = {
           title: '显示器',
           text: '屏幕亮着，停在一个文档界面。右下角压着一行小字：回声科技 · 内部资料。',
         }),
+        use: {
+          tool: 'glass',
+          ev: 'ev_monitor_note',
+          text: '放大镜照出屏幕右下角还有一个没关掉的远程桌面窗口，连接记录指向物业办公室。',
+        },
       },
       bin: {
         label: '垃圾桶',
@@ -923,7 +1080,7 @@ ROOMS.corridor = {
       label: '摄像头',
       spot: { x: 40, y: 88 },
       look: () => ({ title: '摄像头', text: '一枚半球机装在拐角，正对着走廊。' }),
-      take: { id: 'ev_cam_pos', role: 'A', msg: '只照走廊，门内是死角。', deny: '需调阅权限。' },
+      take: { id: 'ev_cam_pos', role: 'A', msg: '只照走廊，门内是死角。', deny: '需调阅权限。', alt: { id: 'ev_cam_lens', role: 'B', msg: '镜头上的擦痕已记录。' } },
     },
     mat: {
       label: '门口地垫',
@@ -967,6 +1124,7 @@ ROOMS.floor = {
     <div class="obj f-cctv hot" data-h="cctv"><div class="fv-body"></div><span class="tag">监控屏</span></div>
     <div class="obj f-door hot" data-h="door"><span class="tag">去会议室</span></div>
     <div class="obj f-door2 hot" data-h="door2"><span class="tag">前台</span></div>
+    <div class="obj f-door3 hot" data-h="pantry"><span class="tag">去茶水间</span></div>
   `,
   hotspots: {
     board: {
@@ -997,6 +1155,7 @@ ROOMS.floor = {
       take: { id: 'ev_print_log', role: 'B', msg: '打印记录已导出：22:15，十一页。', deny: '需要取证权限。' },
       use: {
         tool: 'uv',
+        ev: 'ev_print_residue',
         text: '紫外灯照出纸道里的残粉：最后一份是双面打印，有人印了正反两版。',
       },
     },
@@ -1005,6 +1164,12 @@ ROOMS.floor = {
       spot: { x: 46, y: 88 },
       look: () => ({ title: '监控屏', text: '走廊这一路的画面还留着，时间轴能拖。' }),
       take: { id: 'ev_corridor', role: 'A', msg: '已截取走廊画面。', deny: '需调阅权限。' },
+    },
+    pantry: {
+      label: '去茶水间',
+      spot: { x: 64, y: 90 },
+      goto: 'pantry',
+      look: () => ({ title: '茶水间', text: '茶水间在走廊尽头，灯一直亮着。' }),
     },
     door2: {
       label: '去前台',
@@ -1056,6 +1221,11 @@ ROOMS.meeting = {
       spot: { x: 56, y: 90 },
       look: () => ({ title: '会议电话', text: '一台会议用的座机，通话记录还能翻。' }),
       take: { id: 'ev_call_log', role: 'A', msg: '22:20 拨出，22:48 挂断，拨打方是郭平的手机。', deny: '需调阅权限。' },
+      use: {
+        tool: 'recorder',
+        ev: ['ev_call_slur', 'ev_voice_log'],
+        text: '记录仪接上会议电话，回放 21:20 的通话，又翻到一条发送记录：21:35 录制，22:20 定时发送。',
+      },
     },
     booking: {
       label: '预定屏',
@@ -1125,7 +1295,7 @@ ROOMS.pantry = {
       <span class="tag">杯子架</span>
     </div>
     <div class="obj pn-fridge"><div class="pf-body"></div><div class="pf-handle"></div><div class="pf-seam"></div></div>
-    <div class="obj pn-door hot" data-h="back"><span class="tag">回走廊</span></div>
+    <div class="obj pn-door hot" data-h="back"><span class="tag">门</span></div>
   `,
   hotspots: {
     machine: {
@@ -1141,10 +1311,10 @@ ROOMS.pantry = {
       take: { id: 'ev_cup3', role: 'B', msg: '少了一只杯子，位置还留着印子。', deny: '需取证权限。' },
     },
     back: {
-      label: '回走廊',
+      label: '门',
       spot: { x: 10, y: 90 },
-      goto: 'corridor',
-      look: () => ({ title: '门', text: '回走廊。' }),
+      goto: (w) => (w.chapter === 'ch1' ? 'floor' : 'corridor'),
+      look: (w) => ({ title: '门', text: w.chapter === 'ch1' ? '回办公区。' : '回走廊。' }),
     },
   },
 };
@@ -1376,7 +1546,7 @@ ROOMS.cctv = {
     { slot: 'N4', id: 'chenyu', name: '陈屿', spot: { x: 30, y: 92 } },
   ],
   props: () => `
-    <div class="obj c-clock"><div class="ck-face"></div><div class="ck-hand"></div></div>
+    <div class="obj c-clock hot" data-h="clock_hint"><div class="ck-face"></div><div class="ck-hand"></div><span class="tag">挂钟</span></div>
     <div class="obj c-wall hot" data-h="wall"><div class="cw-grid"></div><span class="tag">监控墙</span></div>
     <div class="obj c-chair"><div class="cc-back"></div><div class="cc-seat"></div></div>
     <div class="obj c-rec hot" data-h="rec"><div class="cr-body"></div><span class="tag">录像机</span></div>
@@ -1395,6 +1565,15 @@ ROOMS.cctv = {
       spot: { x: 54, y: 70 },
       look: () => ({ title: '监控墙', text: '十二块屏，只剩四块还亮着。走廊那一路在右上角。' }),
       take: { id: 'ev_rec', role: 'A', msg: '整盘录像已导出，20:00 到 08:00 没断过。', deny: '需调阅权限。' },
+    },
+    clock_hint: {
+      label: '挂钟',
+      spot: { x: 84, y: 88 },
+      look: () => ({
+        title: '挂钟',
+        text: '监控室的钟停在昨晚，没人校。物业办公室的挂钟才是准的。',
+        tip: '去物业办公室看钟。',
+      }),
     },
     rec: {
       label: '录像机',
@@ -1855,29 +2034,54 @@ ROOMS.storage = {
   },
 };
 
+// 每一章允许出现的房间：换章时用来纠正上一章残留的房间坐标
+export const CHAPTER_ROOMS = {
+  prologue: ['office', 'corridor', 'pantry'],
+  ch1: ['floor', 'meeting', 'reception', 'pantry'],
+  ch2: ['morgue', 'property', 'dissect', 'lab'],
+  ch3: ['cctv', 'property2', 'elevator'],
+  ch4: ['archive', 'archive2', 'server2', 'copy', 'vault'],
+  ch5: ['office2', 'storage'],
+  finale: ['office2', 'storage'],
+};
+
 export const CHAPTERS = [
   {
     id: 'prologue',
     title: '序章 · 八点十分',
-    conclusion: '钝器击打后脑，一击致命。凶器是桌上的镇纸。尸体没有被移动过。',
+    conclusion: '致命伤在左侧颞部：硬膜外血肿。后脑的创口没有生活反应，是死亡之后才形成的。',
     rooms: ['office'],
     start: 'office',
     verdict: {
       question: '他是怎么死的？',
       A: ['ev_paperweight', 'ev_cctv', 'ev_clock', 'ev_cam_pos'],
       B: ['ev_wound', 'ev_hands', 'ev_livor', 'ev_scuff'],
+      options: [
+        { id: 'blunt', label: '后脑被镇纸重击，一击致命', bad: 'bad-blunt' },
+        { id: 'choke', label: '被人从背后勒住脖子，窒息后伪装成击打', bad: 'bad-choke' },
+        { id: 'epidural', label: '左侧颞部硬膜外血肿，伤后清醒了一段时间才死亡', correct: true },
+        { id: 'poison', label: '急性中毒后被人用镇纸补击', bad: 'bad-poison' },
+      ],
+      badEnding: 'bad-verdict',
     },
   },
   {
     id: 'ch1',
     title: '第一章 · 四个人',
-    conclusion: '四个人的说法彼此咬合，一个破绽都没有——咬合的是同一套错的时间。',
+    conclusion: '死亡时间落在 23:00–23:40。22:20 的语音是提前录好、定时发送的，不能证明他那时还活着。',
     rooms: ['floor'],
     start: 'floor',
     verdict: {
-      question: '谁有机会？',
+      question: '死亡时间最可能落在哪一段？',
       A: ['ev_corridor', 'ev_alibi_g', 'ev_alibi_l', 'ev_call_log', 'ev_visitor', 'ev_coffee_log'],
       B: ['ev_schedule', 'ev_cup', 'ev_print_log', 'ev_projector', 'ev_reception_cam', 'ev_cup3'],
+      options: [
+        { id: 'early', label: '21:05–21:30，争吵结束后不久', bad: 'bad-early' },
+        { id: 'message', label: '22:00–22:30，语音消息之前', bad: 'bad-early' },
+        { id: 'late', label: '23:00–23:40，尸体被发现前', correct: true },
+        { id: 'after', label: '00:10–08:10，林知夏离开之后', bad: 'bad-after' },
+      ],
+      badEnding: 'bad-verdict',
     },
   },
   {
@@ -1999,6 +2203,62 @@ export const FINALE = {
   },
 };
 
+export const TIMELINE = [
+  {
+    id: 't0810',
+    time: '08:10',
+    title: '发现尸体',
+    events: [{ text: '周维在办公室被发现，后脑有创口，镇纸落在旁边。', always: true }],
+  },
+  {
+    id: 't2120',
+    time: '21:20',
+    title: '一通电话',
+    events: [
+      { text: '老赵接到周维的电话，听见他说话变慢、重复。', ev: 'ev_lucid' },
+      { text: '会议电话录音里，周维把同一句话说了两遍。', ev: 'ev_call_slur' },
+      { text: '老赵承认那通电话是周维打来的。', topic: 'laozhao:q_call' },
+    ],
+  },
+  {
+    id: 't2135',
+    time: '21:35',
+    title: '语音录制',
+    events: [{ text: '周维录下给田甜的语音，并设置稍后发送。', ev: 'ev_voice_log' }],
+  },
+  {
+    id: 't2215',
+    time: '22:15',
+    title: '打印',
+    events: [{ text: '打印机在 22:15 打印过十一页文件。', ev: 'ev_print_log' }],
+  },
+  {
+    id: 't2220',
+    time: '22:20',
+    title: '语音送达',
+    events: [
+      { text: '田甜收到周维的语音，声音听起来正常。', ev: 'ev_voice' },
+      { text: '发送记录显示，这条语音是 22:20 定时发送的。', ev: 'ev_voice_log' },
+      { text: '田甜说，他在语音里让她别忘了合同。', topic: 'tiantian:q_voice' },
+    ],
+  },
+  {
+    id: 't2240',
+    time: '22:40',
+    title: '咖啡机',
+    events: [
+      { text: '咖啡机在 22:40 出过一杯。', ev: 'ev_coffee_log' },
+      { text: '茶水间有一只只喝了三分之一的杯子。', ev: 'ev_cup3' },
+    ],
+  },
+  {
+    id: 't2312',
+    time: '23:12',
+    title: '手机',
+    events: [{ text: '周维的手机最后一次解锁。', ev: 'ev_phone' }],
+  },
+];
+
 export const ENDINGS = {
   'all-out': {
     title: '全部清算',
@@ -2015,6 +2275,38 @@ export const ENDINGS = {
   'pick-keep': {
     title: '都过去了',
     text: '林知夏判了。报告销毁，数据留在模型里。\n甲升职，乙闭嘴。\n这案子被写成了「加班猝死」。',
+  },
+  'bad-fall': {
+    title: '意外',
+    text: '你们采信了「摔倒撞桌角」。\n报告以意外结案，镇纸上的血迹被写成磕碰。\n真凶第二天照常上班。',
+  },
+  'bad-blunt': {
+    title: '凶器',
+    text: '你们把镇纸写成了凶器。\n真正的致命伤在左侧颞部，被头发盖着，报告里一个字都没提。\n辩方当庭推翻了整个现场重建。',
+  },
+  'bad-poison': {
+    title: '毒理',
+    text: '你们坚持「中毒后补击」。\n毒理报告是阴性，胃内容物里没有任何药物。\n案子被退回，关键时间线再也接不上。',
+  },
+  'bad-choke': {
+    title: '勒痕',
+    text: '你们坚持「被人勒死」。\n辩方当庭指出颈部没有勒痕，法医报告被推翻。\n案子撤了，两个人被调离专案组。',
+  },
+  'bad-scapegoat': {
+    title: '替罪羊',
+    text: '你们只抓了一个人。\n另外三个人的时间线立刻接上，所有证据都指向「抓错了」。\n真凶从你们指缝里走了。',
+  },
+  'bad-early': {
+    title: '时间',
+    text: '你们把死亡时间压到了语音消息之前。\n那杯 22:40 的咖啡、22:20 的语音，全部对不上。\n报告的时间线从第一页就塌了。',
+  },
+  'bad-after': {
+    title: '天亮',
+    text: '你们把死亡拖到了所有人离开之后。\n尸温、胃内容物、楼道门禁，三份记录同时否定了这个时间。\n没有人再相信你们的报告。',
+  },
+  'bad-verdict': {
+    title: '驳回',
+    text: '结论和证据对不上。\n报告被驳回，现场解封，关键证物被退回。\n没有人再给你们第二次机会。',
   },
 };
 
