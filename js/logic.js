@@ -2,10 +2,10 @@
 //  引擎：不碰 DOM，不碰网络。可以直接用 node 跑测试。
 //  内容全部来自 content.js。
 // ============================================================
-import { EVID, TOOLS, ROOMS, SUSPECTS, CHAPTERS, chapterOf, FINALE, ENDINGS } from './content.js';
+import { EVID, TOOLS, ROOMS, SUSPECTS, CHAPTERS, CHAPTER_ROOMS, TIMELINE, chapterOf, FINALE, ENDINGS } from './content.js';
 import { BODY_REGIONS } from './body.js';
 
-export { EVID, TOOLS, ROOMS, SUSPECTS, CHAPTERS, FINALE, ENDINGS };
+export { EVID, TOOLS, ROOMS, SUSPECTS, CHAPTERS, CHAPTER_ROOMS, TIMELINE, FINALE, ENDINGS };
 
 export const ROLES = ['A', 'B'];
 export const ROLE_INFO = {
@@ -22,6 +22,7 @@ export function newWorld() {
     chapter: first.id,
     room: first.start,
     flags: {},
+    difficulty: 'normal',
     ended: null,
     since: Date.now(),
   };
@@ -67,16 +68,23 @@ export const roomOf = (w, p) => ROOMS[(p && p.room) || w.room] || currentRoom(w)
 export const hotspotOf = (w, p, id) => roomOf(w, p)?.hotspots?.[id] || null;
 
 // 当前这个玩家"有资格动手"的点：能拿、角色对、还没拿
-export function takeIds(h) {
-  if (!h?.take) return [];
-  return Array.isArray(h.take.id) ? h.take.id : [h.take.id];
+export function takeFor(h, role) {
+  const t = h?.take;
+  if (!t) return null;
+  if (role && t.role && t.role !== role && t.alt) return t.alt;
+  return t;
+}
+
+export function takeIds(h, role) {
+  const t = takeFor(h, role);
+  if (!t) return [];
+  return Array.isArray(t.id) ? t.id : [t.id];
 }
 
 export function canTake(w, p, id) {
   const h = hotspotOf(w, p, id);
   if (!h?.take) return false;
-  if (h.take.role && h.take.role !== p.role) return false;
-  return !takeIds(h).every((x) => has(p, x));
+  return !takeIds(h, p.role).every((x) => has(p, x));
 }
 
 export function liveHotspots(w, p) {
@@ -143,12 +151,12 @@ export function actLook(w, p, id) {
 
 export function actTake(w, p, id) {
   const h = hotspotOf(w, p, id);
-  if (!h || !h.take) return { ok: false, msg: '' };
-  const ids = Array.isArray(h.take.id) ? h.take.id : [h.take.id];
+  const t = takeFor(h, p.role);
+  if (!h || !t) return { ok: false, msg: '' };
+  const ids = Array.isArray(t.id) ? t.id : [t.id];
   if (ids.every((x) => has(p, x))) return { ok: false, msg: '已持有。' };
-  if (h.take.role && h.take.role !== p.role) return { ok: false, msg: h.take.deny || '该操作不属于你。' };
   ids.forEach((x) => grant(p, x));
-  return { ok: true, got: ids[0], ids, msg: h.take.msg || '' };
+  return { ok: true, got: ids[0], ids, msg: t.msg || '' };
 }
 
 export function actAsk(w, p, suspectId, qid) {
@@ -212,13 +220,27 @@ export function canConclude(w, p) {
   return missingFor(w, p).length === 0;
 }
 
-export function actSubmit(w, players, role) {
+export function actSubmit(w, players, role, choiceId) {
   const p = players[role];
   const ch = currentChapter(w);
   if (!ch.verdict) return { ok: false, msg: '本章无需合议。' };
-  const miss = missingFor(w, p);
-  if (miss.length) {
-    return { ok: false, msg: '证据不足，尚缺：' + miss.map((id) => EVID[id]?.label || id).join('、') };
+  const options = ch.verdict.options;
+  if (!options) {
+    const miss = missingFor(w, p);
+    if (miss.length) return { ok: false, msg: '证据还不够。' };
+  }
+  let choice = choiceId;
+  if (options) {
+    if (!choice) choice = options.find((o) => o.correct)?.id || options[0]?.id;
+    const opt = options.find((o) => o.id === choice);
+    if (!opt) return { ok: false, msg: '先选一个结论。' };
+    p.verdictChoice = choice;
+    if (!opt.correct) {
+      w.ended = 'bad';
+      w.ending = opt.bad || ch.verdict.badEnding || 'bad-verdict';
+      w.rev++;
+      return { ok: true, ended: true, bad: true, ending: w.ending };
+    }
   }
   p.submitAt = Date.now();
   p.submitCh = w.chapter;
